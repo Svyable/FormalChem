@@ -1,0 +1,68 @@
+name: TASK-42 focused verification
+on:
+  push:
+    branches: [audit/task-42-open-open-moment-bvp]
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '40108db12b6c4454be488ad469e72f318777cb54'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install exact Lean and cache
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "40108db12b6c4454be488ad469e72f318777cb54"
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get
+          python3 -m pip install pyyaml
+      - name: Native focused source build
+        run: lake --wfail build +FormalChem.ChemicalEngineering.AxialDispersionOpenMoments
+      - name: Native named standard-only audit
+        run: |
+          set -euo pipefail
+          m=FormalChem.ChemicalEngineering.AxialDispersion
+          bash scripts/verify_axioms.sh --profile standard_only --no-build "${m}OpenMoments" \
+            "$m.openMomentBalance_unique" "$m.openMomentZero_solves" "$m.openMomentOne_solves" \
+            "$m.openMomentTwo_solves" "$m.openMomentHierarchy_solves" "$m.openMomentBalance_nonempty" \
+            "$m.openMomentHierarchy_unique" "$m.openVariance_from_balances" "$m.openVariance_gt_firstPassage"
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker -v FormalChem.ChemicalEngineering.AxialDispersionOpenMoments
+  native-full:
+    needs: focused
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '40108db12b6c4454be488ad469e72f318777cb54'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install exact Lean and cache
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "40108db12b6c4454be488ad469e72f318777cb54"
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get
+          python3 -m pip install pyyaml
+      - name: Full native source library
+        run: bash scripts/build_all.sh
+      - name: Native strict repository check (including kernel)
+        run: python3 -B scripts/check_repo.py
