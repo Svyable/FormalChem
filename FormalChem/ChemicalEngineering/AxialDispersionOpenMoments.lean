@@ -113,23 +113,23 @@ theorem openMomentBalance_unique {p jump : ℝ} {sL sR tL tR : ℝ → ℝ} {u v
       EqOn u.jLeft v.jLeft (Iic 0) ∧ EqOn u.jRight v.jRight (Ici 0) := by
   have h0L : (0 : ℝ) ∈ Iic 0 := by simp
   have h0R : (0 : ℝ) ∈ Ici 0 := by simp
-  have hjL' : ∀ x ∈ Iic 0, HasDerivWithinAt (u.jLeft - v.jLeft) 0 (Iic 0) x := by
+  have hjL' : ∀ x ∈ Iic 0, HasDerivWithinAt (fun x => u.jLeft x - v.jLeft x) 0 (Iic 0) x := by
     intro x hx
     simpa [hsL hx] using (hu.balanceLeft x hx).sub (hv.balanceLeft x hx)
   have hjL : EqOn u.jLeft v.jLeft (Iic 0) := by
-    have hlim : Tendsto (u.jLeft - v.jLeft) atBot (𝓝 0) := by
+    have hlim : Tendsto (fun x => u.jLeft x - v.jLeft x) atBot (𝓝 0) := by
       simpa using hu.upstream.sub hv.upstream
     intro x hx
     exact sub_eq_zero.mp (left_constant_zero hjL' hlim x hx)
   have hjR0 : u.jRight 0 = v.jRight 0 := by
     linarith [hu.fluxJump, hv.fluxJump, hjL h0L]
-  have hjR' : ∀ x ∈ Ici 0, HasDerivWithinAt (u.jRight - v.jRight) 0 (Ici 0) x := by
+  have hjR' : ∀ x ∈ Ici 0, HasDerivWithinAt (fun x => u.jRight x - v.jRight x) 0 (Ici 0) x := by
     intro x hx
     simpa [hsR hx] using (hu.balanceRight x hx).sub (hv.balanceRight x hx)
   have hjR : EqOn u.jRight v.jRight (Ici 0) := by
     intro x hx
     have h := constant_on_right hjR' hx
-    simpa [Pi.sub_apply, hjR0, sub_eq_zero] using h
+    simpa [hjR0, sub_eq_zero] using h
   let F (m n : ℝ → ℝ) (x : ℝ) := exp (-p * x) * (m x - n x)
   have hF {s : Set ℝ} {m n j k : ℝ → ℝ}
       (hm : ∀ x ∈ s, HasDerivWithinAt m (p * (m x - j x)) s x)
@@ -163,11 +163,13 @@ private theorem exp_quad_tail {p : ℝ} (hp : 0 < p) (a b c : ℝ) :
     Real.tendsto_exp_atBot.comp
       (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr hp))
   have h1 : Tendsto (fun x : ℝ => x * exp (-p * x)) atTop (𝓝 0) := by
-    simpa using Real.tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 p hp
+    simpa using tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 p hp
   have h2 : Tendsto (fun x : ℝ => x ^ 2 * exp (-p * x)) atTop (𝓝 0) := by
-    simpa [Real.rpow_two] using Real.tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 2 p hp
-  have h := ((h2.const_mul a).add (h1.const_mul b)).add (h0.const_mul c)
-  apply (show Tendsto _ _ (𝓝 (0 : ℝ)) by simpa using h).congr
+    simpa [Real.rpow_two] using tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 2 p hp
+  have h : Tendsto (fun x : ℝ => a * (x ^ 2 * exp (-p * x)) +
+      b * (x * exp (-p * x)) + c * exp (-p * x)) atTop (𝓝 0) := by
+    simpa using ((h2.const_mul a).add (h1.const_mul b)).add (h0.const_mul c)
+  apply h.congr
   intro x
   ring
 
