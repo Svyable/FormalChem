@@ -115,6 +115,7 @@ theorem openMomentBalance_unique {p jump : ℝ} {sL sR tL tR : ℝ → ℝ} {u v
   have h0R : (0 : ℝ) ∈ Ici 0 := by simp
   have hjL' : ∀ x ∈ Iic 0, HasDerivWithinAt (fun x => u.jLeft x - v.jLeft x) 0 (Iic 0) x := by
     intro x hx
+    rw [show (fun y => u.jLeft y - v.jLeft y) = u.jLeft - v.jLeft by rfl]
     simpa [hsL hx] using (hu.balanceLeft x hx).sub (hv.balanceLeft x hx)
   have hjL : EqOn u.jLeft v.jLeft (Iic 0) := by
     have hlim : Tendsto (fun x => u.jLeft x - v.jLeft x) atBot (𝓝 0) := by
@@ -125,6 +126,7 @@ theorem openMomentBalance_unique {p jump : ℝ} {sL sR tL tR : ℝ → ℝ} {u v
     linarith [hu.fluxJump, hv.fluxJump, hjL h0L]
   have hjR' : ∀ x ∈ Ici 0, HasDerivWithinAt (fun x => u.jRight x - v.jRight x) 0 (Ici 0) x := by
     intro x hx
+    rw [show (fun y => u.jRight y - v.jRight y) = u.jRight - v.jRight by rfl]
     simpa [hsR hx] using (hu.balanceRight x hx).sub (hv.balanceRight x hx)
   have hjR : EqOn u.jRight v.jRight (Ici 0) := by
     intro x hx
