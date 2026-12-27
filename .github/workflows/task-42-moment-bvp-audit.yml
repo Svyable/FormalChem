@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '40108db12b6c4454be488ad469e72f318777cb54'
+          ref: '4f10023db85427e4c6ac86ccb90945ab50b20aae'
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -20,7 +20,7 @@ jobs:
       - name: Install exact Lean and cache
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "40108db12b6c4454be488ad469e72f318777cb54"
+          test "$(git rev-parse HEAD)" = "4f10023db85427e4c6ac86ccb90945ab50b20aae"
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.elan/bin:$PATH"
@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '40108db12b6c4454be488ad469e72f318777cb54'
+          ref: '4f10023db85427e4c6ac86ccb90945ab50b20aae'
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -56,7 +56,7 @@ jobs:
       - name: Install exact Lean and cache
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "40108db12b6c4454be488ad469e72f318777cb54"
+          test "$(git rev-parse HEAD)" = "4f10023db85427e4c6ac86ccb90945ab50b20aae"
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.elan/bin:$PATH"
