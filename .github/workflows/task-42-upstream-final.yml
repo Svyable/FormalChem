@@ -1,0 +1,69 @@
+name: TASK-42 exact native verification
+on:
+  push:
+    branches: [audit/task-42-upstream-final]
+permissions:
+  contents: write
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2618a85d93dcec0d0603aa94b50747323337223f
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact Lean and cache
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - name: Focused native theorem and named axiom audit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "2618a85d93dcec0d0603aa94b50747323337223f"
+          test "$(git hash-object FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean)" = "34682774a21b607e32c6f531b7b14fb38c7c52b7"
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean
+          lake build FormalChem.ChemicalEngineering.AxialDispersionOpenMoments
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean
+          bash scripts/verify_axioms.sh --profile standard_only FormalChem.ChemicalEngineering.AxialDispersionOpenMoments FormalChem.ChemicalEngineering.AxialDispersion.openMomentBalance_unique FormalChem.ChemicalEngineering.AxialDispersion.openMomentZero_solves FormalChem.ChemicalEngineering.AxialDispersion.openMomentOne_solves FormalChem.ChemicalEngineering.AxialDispersion.openMomentTwo_solves FormalChem.ChemicalEngineering.AxialDispersion.openMomentHierarchy_solves FormalChem.ChemicalEngineering.AxialDispersion.openMomentBalance_nonempty FormalChem.ChemicalEngineering.AxialDispersion.openMomentHierarchy_unique FormalChem.ChemicalEngineering.AxialDispersion.openVariance_from_balances FormalChem.ChemicalEngineering.AxialDispersion.openVariance_gt_firstPassage FormalChem.ChemicalEngineering.AxialDispersion.closedVariance_lt_openVariance FormalChem.ChemicalEngineering.AxialDispersion.closed_open_outlet_mean_lt FormalChem.ChemicalEngineering.AxialDispersion.closed_open_outlet_variance_lt FormalChem.ChemicalEngineering.AxialDispersion.openNetFlux_outlet_moments
+          lake env leanchecker --fresh FormalChem.ChemicalEngineering.AxialDispersionOpenMoments
+      - name: Full warning-fatal native library
+        run: bash scripts/build_all.sh
+      - name: Regenerate committed type index only
+        run: |
+          set -euo pipefail
+          python3 -B scripts/kernel.py --type-index
+          git add catalog/type_index.json.gz
+          test "$(git diff --cached --name-only)" = "catalog/type_index.json.gz"
+          git -c user.name='Svyable verification' -c user.email='129682319+Svyable@users.noreply.github.com' commit -m 'Regenerate TASK-42 declaration type index'
+          echo "EXACT_FINAL_SHA=$(git rev-parse HEAD)"
+          git diff --stat 3c3e60299b12af005aab0eb51773dff7f870401e HEAD
+          git diff --exit-code 3c3e60299b12af005aab0eb51773dff7f870401e HEAD -- formalization.yaml scripts/statement_fingerprints.json docs/SEMANTIC_AUDIT.md lakefile.toml lake-manifest.json lean-toolchain
+      - name: Strict native repository and metadata checks
+        run: |
+          set -euo pipefail
+          python3 -m pip install pyyaml
+          python3 -B scripts/check_repo.py
+          python3 -B scripts/docs_build.py --check
+          python3 -B scripts/build_blueprint.py --check
+          lake exe module-system
+          lake build FormalChemLint
+          lake lint
+          lake build FormalChemTest.All
+          bash scripts/check_tests.sh
+          bash scripts/check_examples.sh
+          python3 -B scripts/self_test_ci.py --fast
+          python3 -B scripts/run_review.py --base 3c3e60299b12af005aab0eb51773dff7f870401e --stage 1 > "$RUNNER_TEMP/task42-review-stage1.txt"
+      - name: Publish verified index-only descendant by explicit lease
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "2618a85d93dcec0d0603aa94b50747323337223f"
+          test "$(git diff --name-only HEAD^ HEAD)" = "catalog/type_index.json.gz"
+          git push --force-with-lease=refs/heads/upstream/task-42-open-moments:2618a85d93dcec0d0603aa94b50747323337223f origin HEAD:refs/heads/upstream/task-42-open-moments
+          echo "PUBLISHED_EXACT_SHA=$(git rev-parse HEAD)"
