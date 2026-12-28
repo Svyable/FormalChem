@@ -9341,3 +9341,11 @@ entries:
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_neg
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_translate
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_a2_bragg
+- id: TASK-43-FilmInterfacialResistance
+  title: Finite interfacial resistance in two-film mass transfer
+  domain: ChemicalEngineering
+  kind: core_library
+  path: FormalChem/ChemicalEngineering/FilmInterfacialResistance.lean
+  status: in_progress
+  axioms: standard_only
+  notes: 'Held candidate for TASK-43, issue #180: finite linear interface resistance in the pressure basis, exact common steady flux and unique coordinates, zero-resistance reduction, signed monotonicity and limiting zero flux. Scope approval, independent semantic audit and registered declaration fingerprints pending. No nonlinear interface, reaction or transient claim.'
