@@ -1,0 +1,34 @@
+name: TASK-45 downstream consumer verification
+on:
+  push:
+    branches: [audit/task-45-stratified-depletion]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 809d042f211bf8b7d666e3e825cdebb7133c64de
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install exact toolchain and cache
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - name: Focused warning-fatal build
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "809d042f211bf8b7d666e3e825cdebb7133c64de"
+          test "$(git hash-object FormalChem/PolymerAndSoftMatter/SedimentationQuantities.lean)" = "604caad0d05721ef6ea2c9babdc8fd8711ba3fb4"
+          src=FormalChem/PolymerAndSoftMatter/StratifiedDepletionQuantities.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' "$src"
+          lake build FormalChem.PolymerAndSoftMatter.StratifiedDepletionQuantities
+          lake env lean -DwarningAsError=true "$src"
+      - name: Exact named audit
+        run: bash scripts/verify_axioms.sh --profile standard_only FormalChem.PolymerAndSoftMatter.StratifiedDepletionQuantities FormalChem.PolymerAndSoftMatter.SoftMatterBiochemSynthesis.depletionDepthQ_value FormalChem.PolymerAndSoftMatter.SoftMatterBiochemSynthesis.depletionDepthQ_factor FormalChem.PolymerAndSoftMatter.SoftMatterBiochemSynthesis.depletionDepthQ_ref_pos FormalChem.PolymerAndSoftMatter.SoftMatterBiochemSynthesis.depletionDepthQ_threshold_iff FormalChem.PolymerAndSoftMatter.SoftMatterBiochemSynthesis.depletionDepthQ_neutral FormalChem.PolymerAndSoftMatter.SoftMatterBiochemSynthesis.depletionDepthQ_no_overlap FormalChem.PolymerAndSoftMatter.SoftMatterBiochemSynthesis.stratifiedPotentialQ_strict
+      - name: Independent fresh kernel replay
+        run: lake env leanchecker --fresh FormalChem.PolymerAndSoftMatter.StratifiedDepletionQuantities
