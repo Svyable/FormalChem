@@ -3,6 +3,7 @@ module
 public import FormalChem.AnalyticalChemistry.ActivityCoefficientsDebyeHuckel
 public import FormalChem.AnalyticalChemistry.AnalyticalSpectroscopySynthesis
 public import FormalChem.AnalyticalChemistry.BeerLambert
+public import FormalChem.AnalyticalChemistry.BeerLambertQuantities
 public import FormalChem.AnalyticalChemistry.ConductometricTitration
 public import FormalChem.AnalyticalChemistry.CoulometricAnalysis
 public import FormalChem.AnalyticalChemistry.IonSelectiveElectrodeSelectivity

@@ -9341,3 +9341,11 @@ entries:
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_neg
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_translate
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_a2_bragg
+- id: TASK-44-BeerLambertQuantities
+  title: Dimensioned Beer-Lambert calibration and photometric inversion
+  domain: AnalyticalChemistry
+  kind: core_library
+  path: FormalChem/AnalyticalChemistry/BeerLambertQuantities.lean
+  status: in_progress
+  axioms: standard_only
+  notes: 'Held candidate for TASK-44: native Chemlib dimension and decadic Beer-Lambert primitive, coherent scale conversion, exact single-channel and full-rank mixture inversion, and physical radiative attenuation bridge. Scope approval, independent semantic audit and registered declaration fingerprints pending. No empirical calibration or noise-model claim.'
