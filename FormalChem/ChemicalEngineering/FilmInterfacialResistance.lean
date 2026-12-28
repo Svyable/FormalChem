@@ -71,7 +71,7 @@ theorem ResistiveInterface.pressure_balance (hg : kG ≠ 0) (hl : kL ≠ 0)
     rw [← hliq]
     ring
   unfold resistiveTotal
-  linear_combination -hg' - hl' - s.kinetic
+  linear_combination -hg' - hl' + s.kinetic
 
 /-- The physical laws determine the flux and both interface coordinates exactly. -/
 theorem resistiveInterface_iff (hg : 0 < kG) (hl : 0 < kL) (hm : 0 < m) (hR : 0 ≤ R) :
@@ -93,8 +93,8 @@ theorem resistiveInterface_iff (hg : 0 < kG) (hl : 0 < kL) (hm : 0 < m) (hR : 0 
           ((eq_div_iff ht).1 hn).symm
         _ = _ := mul_comm _ _
     refine ⟨?_, ?_, ?_⟩
-    · field_simp [hg.ne'] <;> ring
-    · field_simp [hl.ne'] <;> ring
+    · field_simp [hg.ne']; ring
+    · field_simp [hl.ne']; ring
     · unfold resistiveTotal gasResistance liquidResistance at hb
       linear_combination hb
 
@@ -131,7 +131,7 @@ theorem resistiveFlux_strictAntiOn (hg : 0 < kG) (hl : 0 < kL) (hm : 0 < m)
     StrictAntiOn (fun r => resistiveFlux kG kL m r pG cL) (Ici 0) := by
   intro r hr t _ hrt
   apply div_lt_div_of_pos_left (sub_pos.mpr h) (resistiveTotal_pos hg hl hm hr)
-  exact add_lt_add_left hrt _
+  exact add_lt_add_right hrt _
 
 /-- At negative bulk driving force, adding passive resistance strictly raises signed flux. -/
 theorem resistiveFlux_strictMonoOn (hg : 0 < kG) (hl : 0 < kL) (hm : 0 < m)
@@ -139,7 +139,7 @@ theorem resistiveFlux_strictMonoOn (hg : 0 < kG) (hl : 0 < kL) (hm : 0 < m)
     StrictMonoOn (fun r => resistiveFlux kG kL m r pG cL) (Ici 0) := by
   intro r hr t _ hrt
   have hd := div_lt_div_of_pos_left (sub_pos.mpr h) (resistiveTotal_pos hg hl hm hr)
-    (add_lt_add_left hrt (gasResistance kG + liquidResistance kL m))
+    (add_lt_add_right hrt (gasResistance kG + liquidResistance kL m))
   simpa only [resistiveFlux, resistiveTotal, ← neg_sub (m * cL) pG, neg_div, neg_lt_neg_iff]
     using hd
 
