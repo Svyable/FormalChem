@@ -1,0 +1,59 @@
+name: TASK-42 historical dependency preflight
+on:
+  push:
+    branches: [audit/task-42-history-fixture]
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8fded8a29100f8297f9ede711357d7a9c4521711
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact Lean and repository checker dependencies
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          python3 -m pip install pyyaml
+      - name: Full canonical history of the exact pinned dependency
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "8fded8a29100f8297f9ede711357d7a9c4521711"
+          mkdir -p .lake/packages
+          git clone --no-checkout https://github.com/FormalChem/chemlib.git .lake/packages/chemlib
+          git -C .lake/packages/chemlib checkout --detach b692c1ae3a817f96f6887b23e80be03739ebcc4a
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "b692c1ae3a817f96f6887b23e80be03739ebcc4a"
+          test -f .lake/packages/chemlib/lakefile.toml
+          test "$(git -C .lake/packages/chemlib rev-parse --is-shallow-repository)" = false
+          git -C .lake/packages/chemlib cat-file -e 9172bae04be707ac1cf1865133b31713f3cf5efd:lakefile.toml
+          test "$(git -C .lake/packages/chemlib rev-list -n 1 v0.26.0)" = "9172bae04be707ac1cf1865133b31713f3cf5efd"
+          git -C .lake/packages/chemlib worktree add --detach "$RUNNER_TEMP/historical-chemlib-check" 9172bae04be707ac1cf1865133b31713f3cf5efd
+          test -f "$RUNNER_TEMP/historical-chemlib-check/lakefile.toml"
+          git -C .lake/packages/chemlib worktree remove "$RUNNER_TEMP/historical-chemlib-check"
+      - name: Assemble actual stage-one review context
+        run: |
+          python3 -B scripts/run_review.py --base 3c3e60299b12af005aab0eb51773dff7f870401e --stage 1 > "$RUNNER_TEMP/task42-review-stage1.txt"
+          test -s "$RUNNER_TEMP/task42-review-stage1.txt"
+          wc -c "$RUNNER_TEMP/task42-review-stage1.txt"
+      - name: Unmodified native self-test, with baseline control on failure
+        run: |
+          set -euo pipefail
+          if python3 -B scripts/self_test_ci.py --fast; then
+            echo EXACT_SELF_TEST_PASS
+          else
+            git worktree add --detach "$RUNNER_TEMP/formalchem-baseline" 3c3e60299b12af005aab0eb51773dff7f870401e
+            mkdir -p "$RUNNER_TEMP/formalchem-baseline/.lake/packages"
+            git clone --shared --no-checkout "$PWD/.lake/packages/chemlib" "$RUNNER_TEMP/formalchem-baseline/.lake/packages/chemlib"
+            git -C "$RUNNER_TEMP/formalchem-baseline/.lake/packages/chemlib" checkout --detach b692c1ae3a817f96f6887b23e80be03739ebcc4a
+            echo BASELINE_SELF_TEST_START
+            (cd "$RUNNER_TEMP/formalchem-baseline"; python3 -B scripts/self_test_ci.py --fast) || echo BASELINE_SELF_TEST_FAILED
+            exit 1
+          fi
