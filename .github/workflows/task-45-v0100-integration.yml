@@ -1,0 +1,75 @@
+name: TASK-45 full native integration
+on:
+  push:
+    branches: [audit/task-45-v0100-integration]
+permissions:
+  contents: write
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d8fe0f8661481b7ceadc73e379b57b8c8186dcef
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact toolchain and cache
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 -m pip install pyyaml
+      - run: lake exe cache get
+      - name: Check byte-identical exact source and named axioms
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "d8fe0f8661481b7ceadc73e379b57b8c8186dcef"
+          test "$(git hash-object FormalChem/PolymerAndSoftMatter/SedimentationQuantities.lean)" = "604caad0d05721ef6ea2c9babdc8fd8711ba3fb4"
+          lake build FormalChem.PolymerAndSoftMatter.SedimentationQuantities
+          lake env lean -DwarningAsError=true FormalChem/PolymerAndSoftMatter/SedimentationQuantities.lean
+          bash scripts/verify_axioms.sh --profile standard_only FormalChem.PolymerAndSoftMatter.SedimentationQuantities FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.buoyantMassQ_in_units FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.scaleHeightQ_value FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.scaleHeightQ_in_units FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.profileQ_value FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.profileQ_in_units FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.profileQ_at_scaleHeight FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.neutral_profileQ FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.stokesMobilityQ_value FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.sedimentationDiffusivityQ_value FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.idealPressureQ_eq_particle FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.latticeEnergyQ_closed_minimum FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.latticeEquilibriumQ_chemicalPotential_const
+      - name: Full warning-fatal native library
+        run: bash scripts/build_all.sh
+      - name: Regenerate only permitted type and domain views
+        run: |
+          set -euo pipefail
+          python3 -B scripts/kernel.py --type-index
+          python3 -B scripts/docs_build.py
+          python3 -B scripts/build_blueprint.py
+          git add blueprint/blueprint.json blueprint/src/chapters/PolymerAndSoftMatter.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/PolymerAndSoftMatter.md docs/domains/README.md docs/zh-CN/domains/README.md
+          expected="$(printf '%s\n' blueprint/blueprint.json blueprint/src/chapters/PolymerAndSoftMatter.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/PolymerAndSoftMatter.md docs/domains/README.md docs/zh-CN/domains/README.md)"
+          test "$(git diff --cached --name-only)" = "$expected"
+          git diff --exit-code
+          git -c user.name='Svyable verification' -c user.email='129682319+Svyable@users.noreply.github.com' commit -m 'Regenerate held TASK-45 type index and domain views'
+          echo "EXACT_FINAL_SHA=$(git rev-parse HEAD)"
+          test "$(git hash-object formalization.yaml)" = "d332f254ac875cec337c1bfa859d4ecff2118865"
+          git diff --exit-code 1a355a93e469f271d230b3289f8fc8bc3443cdbe HEAD -- scripts/statement_fingerprints.json docs/SEMANTIC_AUDIT.md lakefile.toml lake-manifest.json lean-toolchain
+      - name: Strict native repository and metadata checks
+        run: |
+          set -euo pipefail
+          python3 -B scripts/check_repo.py
+          python3 -B scripts/docs_build.py --check
+          python3 -B scripts/build_blueprint.py --check
+      - name: Remaining native checks and review context
+        run: |
+          set -euo pipefail
+          lake exe module-system
+          lake build FormalChemLint
+          lake lint
+          lake build FormalChemTest.All
+          bash scripts/check_tests.sh
+          bash scripts/check_examples.sh
+          python3 -B scripts/self_test_ci.py
+          python3 -B scripts/run_review.py --base 1a355a93e469f271d230b3289f8fc8bc3443cdbe --stage 1 > "$RUNNER_TEMP/task45-review-stage1.txt"
+      - name: Publish verified generated views only to held integration candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "d8fe0f8661481b7ceadc73e379b57b8c8186dcef"
+          expected="$(printf '%s\n' blueprint/blueprint.json blueprint/src/chapters/PolymerAndSoftMatter.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/PolymerAndSoftMatter.md docs/domains/README.md docs/zh-CN/domains/README.md)"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$expected"
+          test "$(git ls-remote origin refs/heads/review/task-45-v0100-integration | cut -f1)" = "d8fe0f8661481b7ceadc73e379b57b8c8186dcef"
+          git push origin HEAD:refs/heads/review/task-45-v0100-integration
+          echo "PUBLISHED_EXACT_SHA=$(git rev-parse HEAD)"
