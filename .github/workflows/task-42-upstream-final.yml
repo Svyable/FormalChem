@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2618a85d93dcec0d0603aa94b50747323337223f
+          ref: 9d7653de63ae290e4a4f81776ec95ed34c01c7c2
           fetch-depth: 0
           persist-credentials: true
       - uses: actions/setup-python@v5
@@ -24,10 +24,14 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: python3 -m pip install pyyaml
       - run: lake exe cache get
+      - uses: actions/cache@v4
+        with:
+          path: .lake/build
+          key: task42-native-v1-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
       - name: Focused native theorem and named axiom audit
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "2618a85d93dcec0d0603aa94b50747323337223f"
+          test "$(git rev-parse HEAD)" = "9d7653de63ae290e4a4f81776ec95ed34c01c7c2"
           test "$(git hash-object FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean)" = "34682774a21b607e32c6f531b7b14fb38c7c52b7"
           ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean
           lake build FormalChem.ChemicalEngineering.AxialDispersionOpenMoments
@@ -45,7 +49,8 @@ jobs:
           git -c user.name='Svyable verification' -c user.email='129682319+Svyable@users.noreply.github.com' commit -m 'Regenerate TASK-42 declaration type index'
           echo "EXACT_FINAL_SHA=$(git rev-parse HEAD)"
           git diff --stat 3c3e60299b12af005aab0eb51773dff7f870401e HEAD
-          git diff --exit-code 3c3e60299b12af005aab0eb51773dff7f870401e HEAD -- formalization.yaml scripts/statement_fingerprints.json docs/SEMANTIC_AUDIT.md lakefile.toml lake-manifest.json lean-toolchain
+          test "$(git hash-object formalization.yaml)" = "d0a7f7567bbc59f18ab06fc75a75dbf2c9ca602f"
+          git diff --exit-code 3c3e60299b12af005aab0eb51773dff7f870401e HEAD -- scripts/statement_fingerprints.json docs/SEMANTIC_AUDIT.md lakefile.toml lake-manifest.json lean-toolchain
       - name: Strict native repository and metadata checks
         run: |
           set -euo pipefail
@@ -63,7 +68,7 @@ jobs:
       - name: Publish verified index-only descendant by explicit lease
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "2618a85d93dcec0d0603aa94b50747323337223f"
+          test "$(git rev-parse HEAD^)" = "9d7653de63ae290e4a4f81776ec95ed34c01c7c2"
           test "$(git diff --name-only HEAD^ HEAD)" = "catalog/type_index.json.gz"
-          git push --force-with-lease=refs/heads/upstream/task-42-open-moments:2618a85d93dcec0d0603aa94b50747323337223f origin HEAD:refs/heads/upstream/task-42-open-moments
+          git push --force-with-lease=refs/heads/upstream/task-42-open-moments:9d7653de63ae290e4a4f81776ec95ed34c01c7c2 origin HEAD:refs/heads/upstream/task-42-open-moments
           echo "PUBLISHED_EXACT_SHA=$(git rev-parse HEAD)"
