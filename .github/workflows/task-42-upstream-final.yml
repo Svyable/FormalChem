@@ -46,13 +46,14 @@ jobs:
         with:
           path: .lake/build
           key: task42-native-v1-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
-      - name: Regenerate committed type index and three derived domain pages
+      - name: Regenerate committed type index and generated domain and blueprint views
         run: |
           set -euo pipefail
           python3 -B scripts/kernel.py --type-index
           python3 -B scripts/docs_build.py
-          git add catalog/type_index.json.gz docs/domains/ChemicalEngineering.md docs/domains/README.md docs/zh-CN/domains/README.md
-          expected="$(printf '%s\n' catalog/type_index.json.gz docs/domains/ChemicalEngineering.md docs/domains/README.md docs/zh-CN/domains/README.md)"
+          python3 -B scripts/build_blueprint.py
+          git add blueprint/blueprint.json blueprint/src/chapters/ChemicalEngineering.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/ChemicalEngineering.md docs/domains/README.md docs/zh-CN/domains/README.md
+          expected="$(printf '%s\n' blueprint/blueprint.json blueprint/src/chapters/ChemicalEngineering.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/ChemicalEngineering.md docs/domains/README.md docs/zh-CN/domains/README.md)"
           test "$(git diff --cached --name-only)" = "$expected"
           git diff --exit-code
           git -c user.name='Svyable verification' -c user.email='129682319+Svyable@users.noreply.github.com' commit -m 'Regenerate TASK-42 declaration type index and domain views'
@@ -70,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD^)" = "9d7653de63ae290e4a4f81776ec95ed34c01c7c2"
-          expected="$(printf '%s\n' catalog/type_index.json.gz docs/domains/ChemicalEngineering.md docs/domains/README.md docs/zh-CN/domains/README.md)"
+          expected="$(printf '%s\n' blueprint/blueprint.json blueprint/src/chapters/ChemicalEngineering.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/ChemicalEngineering.md docs/domains/README.md docs/zh-CN/domains/README.md)"
           test "$(git diff --name-only HEAD^ HEAD)" = "$expected"
           git push --force-with-lease=refs/heads/upstream/task-42-open-moments:9d7653de63ae290e4a4f81776ec95ed34c01c7c2 origin HEAD:refs/heads/upstream/task-42-open-moments
           echo "PUBLISHED_EXACT_SHA=$(git rev-parse HEAD)"
