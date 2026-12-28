@@ -121,9 +121,10 @@ theorem profileQ_at_scaleHeight (s : ModelAssumptions) (dm : Quantity (base .mas
     (g : Quantity GravitationalAcceleration) (n0 : Quantity ParticleNumberDensity)
     (hdm : 0 < dm.value) (hg : 0 < g.value) :
     profileQ s dm g n0 (scaleHeightQ s dm g) = Real.exp (-1) • n0 := by
+  have hk : 0 < (thermal s).value := mul_pos s.kB_pos s.T_pos
   apply Quantity.ext
   rw [profileQ_value, scaleHeightQ_value, Quantity.smul_value,
-    profile_at_scaleHeight _ _ _ _ hdm hg (mul_pos s.kB_pos s.T_pos), mul_comm]
+    profile_at_scaleHeight n0.value (thermal s).value dm.value g.value hdm hg hk, mul_comm]
 
 /-- Neutral buoyancy gives the same density at every height; the zero totalized height
 is not a finite decay length. -/
