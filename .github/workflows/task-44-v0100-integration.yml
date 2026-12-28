@@ -1,0 +1,75 @@
+name: TASK-44 full native integration
+on:
+  push:
+    branches: [audit/task-44-v0100-integration]
+permissions:
+  contents: write
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 492bee638c9c2fb5328fa591dcedf7f29ea4f499
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact toolchain and cache
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 -m pip install pyyaml
+      - run: lake exe cache get
+      - name: Check byte-identical exact source and named axioms
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "492bee638c9c2fb5328fa591dcedf7f29ea4f499"
+          test "$(git hash-object FormalChem/AnalyticalChemistry/BeerLambertQuantities.lean)" = "c5da0e79139c30dbb887cd51a65d4fde17de33f9"
+          lake build FormalChem.AnalyticalChemistry.BeerLambertQuantities
+          lake env lean -DwarningAsError=true FormalChem/AnalyticalChemistry/BeerLambertQuantities.lean
+          bash scripts/verify_axioms.sh --profile standard_only FormalChem.AnalyticalChemistry.BeerLambertQuantities FormalChem.AnalyticalChemistry.BeerLambert.path_attenuation_concentration_dim FormalChem.AnalyticalChemistry.BeerLambert.opticalDepth_inverse_dim FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_value FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_in_units FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_add_path FormalChem.AnalyticalChemistry.BeerLambert.decadicAbsorbanceQ_value FormalChem.AnalyticalChemistry.BeerLambert.decadicAbsorbanceQ_native FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthInverseQ_opticalDepthQ FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_opticalDepthInverseQ FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthInverseQ_in_units FormalChem.AnalyticalChemistry.BeerLambert.transmissionInverseQ_transmittanceQ FormalChem.AnalyticalChemistry.BeerLambert.transmittanceQ_of_radiativeAttenuation FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_zero_path FormalChem.AnalyticalChemistry.BeerLambert.zero_path_not_injective FormalChem.AnalyticalChemistry.BeerLambert.zero_attenuation_not_injective FormalChem.AnalyticalChemistry.BeerLambert.absorbanceQ_value FormalChem.AnalyticalChemistry.BeerLambert.recoverConcQ_absorbanceQ
+      - name: Full warning-fatal native library
+        run: bash scripts/build_all.sh
+      - name: Regenerate only permitted type and domain views
+        run: |
+          set -euo pipefail
+          python3 -B scripts/kernel.py --type-index
+          python3 -B scripts/docs_build.py
+          python3 -B scripts/build_blueprint.py
+          git add blueprint/blueprint.json blueprint/src/chapters/AnalyticalChemistry.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/AnalyticalChemistry.md docs/domains/README.md docs/zh-CN/domains/README.md
+          expected="$(printf '%s\n' blueprint/blueprint.json blueprint/src/chapters/AnalyticalChemistry.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/AnalyticalChemistry.md docs/domains/README.md docs/zh-CN/domains/README.md)"
+          test "$(git diff --cached --name-only)" = "$expected"
+          git diff --exit-code
+          git -c user.name='Svyable verification' -c user.email='129682319+Svyable@users.noreply.github.com' commit -m 'Regenerate held TASK-44 type index and domain views'
+          echo "EXACT_FINAL_SHA=$(git rev-parse HEAD)"
+          test "$(git hash-object formalization.yaml)" = "178f7ca6dbc9e10019034d76aa3385ca9bff0c3a"
+          git diff --exit-code 1a355a93e469f271d230b3289f8fc8bc3443cdbe HEAD -- scripts/statement_fingerprints.json docs/SEMANTIC_AUDIT.md lakefile.toml lake-manifest.json lean-toolchain
+      - name: Strict native repository and metadata checks
+        run: |
+          set -euo pipefail
+          python3 -B scripts/check_repo.py
+          python3 -B scripts/docs_build.py --check
+          python3 -B scripts/build_blueprint.py --check
+      - name: Remaining native checks and review context
+        run: |
+          set -euo pipefail
+          lake exe module-system
+          lake build FormalChemLint
+          lake lint
+          lake build FormalChemTest.All
+          bash scripts/check_tests.sh
+          bash scripts/check_examples.sh
+          python3 -B scripts/self_test_ci.py
+          python3 -B scripts/run_review.py --base 1a355a93e469f271d230b3289f8fc8bc3443cdbe --stage 1 > "$RUNNER_TEMP/task44-review-stage1.txt"
+      - name: Publish verified generated views only to held integration candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "492bee638c9c2fb5328fa591dcedf7f29ea4f499"
+          expected="$(printf '%s\n' blueprint/blueprint.json blueprint/src/chapters/AnalyticalChemistry.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/AnalyticalChemistry.md docs/domains/README.md docs/zh-CN/domains/README.md)"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$expected"
+          test "$(git ls-remote origin refs/heads/review/task-44-v0100-integration | cut -f1)" = "492bee638c9c2fb5328fa591dcedf7f29ea4f499"
+          git push origin HEAD:refs/heads/review/task-44-v0100-integration
+          echo "PUBLISHED_EXACT_SHA=$(git rev-parse HEAD)"
