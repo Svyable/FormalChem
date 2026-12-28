@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 93d0d0244fc0e74e8592702939e246f12080daec
+          ref: ee82a326577f3f900aee34a8a66654a6ecf075b9
           fetch-depth: 0
           persist-credentials: false
       - name: Install exact toolchain and cache
@@ -22,7 +22,7 @@ jobs:
       - name: Focused build and exact named audit
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "93d0d0244fc0e74e8592702939e246f12080daec"
+          test "$(git rev-parse HEAD)" = "ee82a326577f3f900aee34a8a66654a6ecf075b9"
           src=FormalChem/ChemicalEngineering/FilmInterfacialResistance.lean
           ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' "$src"
           lake build FormalChem.ChemicalEngineering.FilmInterfacialResistance
