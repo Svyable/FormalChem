@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5059e53b58fc1c40dfb9b24d7491c3e69dec3011
+          ref: 51b9005774a44451a182a7ac094d1eea2deb59e1
           fetch-depth: 0
           persist-credentials: false
       - name: Install exact toolchain and cache
@@ -22,7 +22,7 @@ jobs:
       - name: Focused warning-fatal build
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "5059e53b58fc1c40dfb9b24d7491c3e69dec3011"
+          test "$(git rev-parse HEAD)" = "51b9005774a44451a182a7ac094d1eea2deb59e1"
           src=FormalChem/AnalyticalChemistry/BeerLambertQuantities.lean
           ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' "$src"
           lake build FormalChem.AnalyticalChemistry.BeerLambertQuantities
