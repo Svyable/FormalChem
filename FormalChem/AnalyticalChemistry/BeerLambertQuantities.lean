@@ -204,8 +204,12 @@ theorem absorbanceQ_value (l : Quantity (base .length))
   funext w
   change (Quantity.valueAddEquiv Dimensionless) (∑ s, opticalDepthQ l (E w s) (c s)) = _
   rw [map_sum]
-  simp only [Quantity.valueAddEquiv_apply, opticalDepthQ_value, absorbance, Matrix.mulVec,
-    dotProduct, Pi.smul_apply, smul_eq_mul]
+  simp only [Quantity.valueAddEquiv_apply, opticalDepthQ_value, absorbance, smul_mulVec,
+    Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct]
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro s _
+  ring
 
 variable [Fintype W] [DecidableEq S]
 
