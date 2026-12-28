@@ -293,3 +293,28 @@ tasks:
     existing rational public declarations locally and report the PR thread or draft path.
     Acceptance:
     `lake build FormalChem.Foundations.DimensionalAnalysis && python3 -B scripts/check_repo.py --skip-axioms`.
+- id: TASK-48
+  title: 'PhotometricErrorPropagation: exact finite-transmittance error certificate'
+  category: caveat_elimination
+  domain: AnalyticalChemistry
+  difficulty: intermediate
+  estimated_effort: 1-2 days
+  target_files:
+  - FormalChem/AnalyticalChemistry/PhotometricErrorPropagation.lean
+  acceptance_command: lake build FormalChem.AnalyticalChemistry.PhotometricErrorPropagation && python3 -B scripts/check_repo.py --skip-axioms
+  labels:
+  - claimable
+  - analytical-chemistry
+  - caveat
+  suggested_body: |-
+    Extend the native photometric error propagation module from local differential estimates
+    to a genuine finite-transmittance change. For 0 < T,T' ≤ 1 and positive molar
+    absorptivity and path length, derive the exact concentration change from the
+    logarithmic ratio T'/T, and prove the absolute finite error bound
+    |T'-T| / (ε b log(10) min(T,T')). Recover the local derivative in the limit;
+    include a counterexample where using the derivative at the larger transmittance
+    alone underestimates finite error. Preserve the existing scalar statements and
+    documented assumptions; numerical error, stochastic noise and stray light remain
+    outside scope. Use existing native APIs; no new concentration carrier.
+    Acceptance: the target builds without new warnings, existing tests pass, and the
+    complete repository proof-integrity check passes with axioms enabled before submission.
