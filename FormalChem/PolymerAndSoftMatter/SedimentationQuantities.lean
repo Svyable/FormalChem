@@ -111,7 +111,7 @@ theorem profileQ_in_units (u : UnitScale) (s : ModelAssumptions) (dm : Quantity 
     toUnits u (profileQ s dm g n0 z) =
       profile (toUnits u n0) (toUnits u (thermal s)) (toUnits u dm) (toUnits u g)
         (toUnits u z) := by
-  rw [profileQ, toUnits_smul, sameDimRatio_in_units, potentialQ, toUnits_cast,
+  rw [profileQ, toUnits_smul, sameDimRatio_in_units u, potentialQ, toUnits_cast,
     toUnits_mul, buoyantForceQ, toUnits_cast, toUnits_mul]
   unfold profile
   rw [neg_div, mul_comm]
@@ -123,7 +123,7 @@ theorem profileQ_at_scaleHeight (s : ModelAssumptions) (dm : Quantity (base .mas
     profileQ s dm g n0 (scaleHeightQ s dm g) = Real.exp (-1) • n0 := by
   apply Quantity.ext
   rw [profileQ_value, scaleHeightQ_value, Quantity.smul_value,
-    profile_at_scaleHeight _ _ _ hdm hg (mul_pos s.kB_pos s.T_pos), mul_comm]
+    profile_at_scaleHeight _ _ _ _ hdm hg (mul_pos s.kB_pos s.T_pos), mul_comm]
 
 /-- Neutral buoyancy gives the same density at every height; the zero totalized height
 is not a finite decay length. -/
@@ -163,7 +163,8 @@ theorem sedimentationDiffusivityQ_value (s : ModelAssumptions) (η : Quantity Vi
   rw [sedimentationDiffusivityQ,
     Chemlib.PolymerAndSoftMatter.StokesEinstein.mobilityDiffusivity_value,
     stokesMobilityQ_value, stokesDiffusion,
-    Chemlib.PolymerAndSoftMatter.StokesEinstein.einstein_relation hκ, mul_one]
+    Chemlib.PolymerAndSoftMatter.StokesEinstein.einstein_relation hκ, mul_one,
+    stokesMobility, mul_comm]
 
 /-- Convert particle number density to mass density using the mass of one particle. -/
 def massDensityQ (n : Quantity ParticleNumberDensity)
