@@ -2,6 +2,7 @@ module
 
 public import FormalChem.AnalyticalChemistry.PhotometricErrorPropagation
 public import Chemlib.Foundations.QuantityBridge
+public import Chemlib.Foundations.DimensionalChemistry
 public import Chemlib.Meta.Automation
 
 /-!
@@ -48,7 +49,8 @@ open scoped Matrix
 noncomputable section
 
 /-- Natural molar attenuation coefficient, with square-length per amount dimension. -/
-abbrev MolarAttenuation : Dimension := Area - base .amount
+abbrev MolarAttenuation : Dimension :=
+  Chemlib.Foundations.DimensionalChemistry.MolarAbsorptivity
 
 /-- The product of path length, molar attenuation and concentration is dimensionless. -/
 theorem path_attenuation_concentration_dim :
@@ -60,22 +62,33 @@ theorem opticalDepth_inverse_dim :
     Dimensionless - (base .length + MolarAttenuation) = Concentration := by
   dim_eq
 
-/-- Natural optical depth of a homogeneous single-channel slab. -/
+/-- Natural optical depth from the upstream decadic primitive, with explicit conversion. -/
 def opticalDepthQ (l : Quantity (base .length)) (e : Quantity MolarAttenuation)
     (c : Quantity Concentration) : Quantity Dimensionless :=
-  Quantity.cast path_attenuation_concentration_dim ((l * e) * c)
+  (Real.log 10) • Chemlib.Foundations.DimensionalChemistry.beerLambert
+    ((Real.log 10)⁻¹ • e) l c
 
 /-- The numerical optical depth is exactly length times coefficient times concentration. -/
 theorem opticalDepthQ_value (l : Quantity (base .length)) (e : Quantity MolarAttenuation)
     (c : Quantity Concentration) :
-    (opticalDepthQ l e c).value = l.value * e.value * c.value := rfl
+    (opticalDepthQ l e c).value = l.value * e.value * c.value := by
+  have ht : Real.log 10 ≠ 0 := (Real.log_pos (by norm_num)).ne'
+  change Real.log 10 * (((Real.log 10)⁻¹ * e.value) * l.value * c.value) = _
+  calc
+    _ = (Real.log 10 * (Real.log 10)⁻¹) * (l.value * e.value * c.value) := by ring
+    _ = _ := by rw [mul_inv_cancel₀ ht, one_mul]
 
 /-- The same optical depth is obtained in any common coherent unit system. -/
 theorem opticalDepthQ_in_units (u : UnitScale) (l : Quantity (base .length))
     (e : Quantity MolarAttenuation) (c : Quantity Concentration) :
     (opticalDepthQ l e c).value = toUnits u l * toUnits u e * toUnits u c := by
-  rw [← toUnits_dimensionless u (opticalDepthQ l e c), opticalDepthQ, toUnits_cast,
-    toUnits_mul, toUnits_mul]
+  have ht : Real.log 10 ≠ 0 := (Real.log_pos (by norm_num)).ne'
+  rw [← toUnits_dimensionless u (opticalDepthQ l e c), opticalDepthQ, toUnits_smul,
+    Chemlib.Foundations.DimensionalChemistry.beerLambert, toUnits_cast,
+    toUnits_mul, toUnits_mul, toUnits_smul]
+  calc
+    _ = (Real.log 10 * (Real.log 10)⁻¹) * (toUnits u l * toUnits u e * toUnits u c) := by ring
+    _ = _ := by rw [mul_inv_cancel₀ ht, one_mul]
 
 /-- For two consecutive homogeneous segments, optical depths add. -/
 theorem opticalDepthQ_add_path (l₁ l₂ : Quantity (base .length))
@@ -97,6 +110,16 @@ theorem decadicAbsorbanceQ_value (l : Quantity (base .length)) (e : Quantity Mol
   have ht : Real.log 10 ≠ 0 := (Real.log_pos (by norm_num)).ne'
   simp only [decadicAbsorbanceQ, Quantity.smul_value, opticalDepthQ_value]
   field_simp
+
+/-- Conversion back to decadic absorbance gives the existing native typed law exactly. -/
+theorem decadicAbsorbanceQ_native (l : Quantity (base .length)) (e : Quantity MolarAttenuation)
+    (c : Quantity Concentration) :
+    decadicAbsorbanceQ l (Real.log 10 • e) c =
+      Chemlib.Foundations.DimensionalChemistry.beerLambert e l c := by
+  apply Quantity.ext
+  rw [decadicAbsorbanceQ_value]
+  change l.value * e.value * c.value = e.value * l.value * c.value
+  ring
 
 /-- Concentration inferred by dividing the dimensionless optical depth by the typed calibration. -/
 def opticalDepthInverseQ (l : Quantity (base .length)) (e : Quantity MolarAttenuation)
