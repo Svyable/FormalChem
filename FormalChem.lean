@@ -217,6 +217,7 @@ public import FormalChem.PolymerAndSoftMatter.PersistenceLength
 public import FormalChem.PolymerAndSoftMatter.ReptationDynamics
 public import FormalChem.PolymerAndSoftMatter.RubberElasticity
 public import FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium
+public import FormalChem.PolymerAndSoftMatter.SedimentationQuantities
 public import FormalChem.PolymerAndSoftMatter.SoftMatterBiochemSynthesis
 public import FormalChem.PolymerAndSoftMatter.ZimmDynamics
 public import FormalChem.PolymerAndSoftMatter.ZimmDynamics.Hydrodynamics

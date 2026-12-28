@@ -9341,3 +9341,11 @@ entries:
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_neg
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_translate
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_a2_bragg
+- id: TASK-45-SedimentationQuantities
+  title: Dimensioned sedimentation equilibrium and ideal osmotic bridge
+  domain: PolymerAndSoftMatter
+  kind: core_library
+  path: FormalChem/PolymerAndSoftMatter/SedimentationQuantities.lean
+  status: in_progress
+  axioms: standard_only
+  notes: 'Held candidate for TASK-45: coherent quantity scales, Stokes-Einstein mobility, ideal osmotic conversion and finite lattice comparison. Scope approval, independent semantic audit and registered declaration fingerprints pending. No nonideal or continuum discretization limit claim.'
