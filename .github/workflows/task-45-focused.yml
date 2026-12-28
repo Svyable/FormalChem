@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9cc44134ef94cedbc8a301fffe2fd565714d44e9
+          ref: 0f8be0481a2ff814c6b765e4f4b9772889bfeb43
           fetch-depth: 0
           persist-credentials: false
       - name: Install exact toolchain and cache
@@ -26,7 +26,7 @@ jobs:
       - name: Focused warning-fatal build
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "9cc44134ef94cedbc8a301fffe2fd565714d44e9"
+          test "$(git rev-parse HEAD)" = "0f8be0481a2ff814c6b765e4f4b9772889bfeb43"
           src=FormalChem/PolymerAndSoftMatter/SedimentationQuantities.lean
           ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' "$src"
           lake build FormalChem.PolymerAndSoftMatter.SedimentationQuantities
