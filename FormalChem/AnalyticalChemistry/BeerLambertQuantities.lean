@@ -97,7 +97,6 @@ theorem decadicAbsorbanceQ_value (l : Quantity (base .length)) (e : Quantity Mol
   have ht : Real.log 10 ≠ 0 := (Real.log_pos (by norm_num)).ne'
   simp only [decadicAbsorbanceQ, Quantity.smul_value, opticalDepthQ_value]
   field_simp
-  ring
 
 /-- Concentration inferred by dividing the dimensionless optical depth by the typed calibration. -/
 def opticalDepthInverseQ (l : Quantity (base .length)) (e : Quantity MolarAttenuation)
@@ -206,7 +205,7 @@ theorem absorbanceQ_value (l : Quantity (base .length))
   change (Quantity.valueAddEquiv Dimensionless) (∑ s, opticalDepthQ l (E w s) (c s)) = _
   rw [map_sum]
   simp only [Quantity.valueAddEquiv_apply, opticalDepthQ_value, absorbance, Matrix.mulVec,
-    dotProduct, Matrix.smul_apply, smul_eq_mul]
+    dotProduct, Pi.smul_apply, smul_eq_mul]
 
 variable [Fintype W] [DecidableEq S]
 
