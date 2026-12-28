@@ -1,0 +1,90 @@
+name: TASK-42 v0.10.0 integration verification
+on:
+  push:
+    branches: [audit/task-42-v0100-integration]
+permissions:
+  contents: write
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c1b3a312f97f8945bf7363efcdf57bc3aaee3381
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact Lean and cache
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 -m pip install pyyaml
+      - run: lake exe cache get
+      - uses: actions/cache/restore@v4
+        id: buildcache
+        with:
+          path: .lake/build
+          key: task42-native-v0100-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
+      - name: Focused native theorem and named axiom audit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c1b3a312f97f8945bf7363efcdf57bc3aaee3381"
+          test "$(git hash-object FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean)" = "34682774a21b607e32c6f531b7b14fb38c7c52b7"
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean
+          lake build FormalChem.ChemicalEngineering.AxialDispersionOpenMoments
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean
+          bash scripts/verify_axioms.sh --profile standard_only FormalChem.ChemicalEngineering.AxialDispersionOpenMoments FormalChem.ChemicalEngineering.AxialDispersion.openMomentBalance_unique FormalChem.ChemicalEngineering.AxialDispersion.openMomentZero_solves FormalChem.ChemicalEngineering.AxialDispersion.openMomentOne_solves FormalChem.ChemicalEngineering.AxialDispersion.openMomentTwo_solves FormalChem.ChemicalEngineering.AxialDispersion.openMomentHierarchy_solves FormalChem.ChemicalEngineering.AxialDispersion.openMomentBalance_nonempty FormalChem.ChemicalEngineering.AxialDispersion.openMomentHierarchy_unique FormalChem.ChemicalEngineering.AxialDispersion.openVariance_from_balances FormalChem.ChemicalEngineering.AxialDispersion.openVariance_gt_firstPassage FormalChem.ChemicalEngineering.AxialDispersion.closedVariance_lt_openVariance FormalChem.ChemicalEngineering.AxialDispersion.closed_open_outlet_mean_lt FormalChem.ChemicalEngineering.AxialDispersion.closed_open_outlet_variance_lt FormalChem.ChemicalEngineering.AxialDispersion.openNetFlux_outlet_moments
+          lake env leanchecker --fresh FormalChem.ChemicalEngineering.AxialDispersionOpenMoments
+      - name: Full warning-fatal native library
+        run: bash scripts/build_all.sh
+      - uses: actions/cache/save@v4
+        if: steps.buildcache.outputs.cache-hit != 'true'
+        with:
+          path: .lake/build
+          key: task42-native-v0100-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
+      - name: Regenerate committed type index and generated domain and blueprint views
+        run: |
+          set -euo pipefail
+          python3 -B scripts/kernel.py --type-index
+          python3 -B scripts/docs_build.py
+          python3 -B scripts/build_blueprint.py
+          git add blueprint/blueprint.json blueprint/src/chapters/ChemicalEngineering.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/ChemicalEngineering.md docs/domains/README.md docs/zh-CN/domains/README.md
+          expected="$(printf '%s\n' blueprint/blueprint.json blueprint/src/chapters/ChemicalEngineering.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/ChemicalEngineering.md docs/domains/README.md docs/zh-CN/domains/README.md)"
+          test "$(git diff --cached --name-only)" = "$expected"
+          git diff --exit-code
+          git -c user.name='Svyable verification' -c user.email='129682319+Svyable@users.noreply.github.com' commit -m 'Regenerate TASK-42 declaration type index and domain views'
+          echo "EXACT_FINAL_SHA=$(git rev-parse HEAD)"
+          git diff --stat 1a355a93e469f271d230b3289f8fc8bc3443cdbe HEAD
+          test "$(git hash-object formalization.yaml)" = "659c0b76e6465ac823e1016a4ab986e25c0408a1"
+          git diff --exit-code 1a355a93e469f271d230b3289f8fc8bc3443cdbe HEAD -- scripts/statement_fingerprints.json docs/SEMANTIC_AUDIT.md lakefile.toml lake-manifest.json lean-toolchain
+      - name: Strict native repository and metadata checks
+        run: |
+          set -euo pipefail
+          python3 -B scripts/check_repo.py
+          python3 -B scripts/docs_build.py --check
+          python3 -B scripts/build_blueprint.py --check
+      - name: Remaining native checks and review context
+        run: |
+          set -euo pipefail
+          lake exe module-system
+          lake build FormalChemLint
+          lake lint
+          lake build FormalChemTest.All
+          bash scripts/check_tests.sh
+          bash scripts/check_examples.sh
+          python3 -B scripts/self_test_ci.py --fast
+          python3 -B scripts/run_review.py --base 1a355a93e469f271d230b3289f8fc8bc3443cdbe --stage 1 > "$RUNNER_TEMP/task42-review-stage1.txt"
+
+      - name: Publish verified metadata-only descendant by explicit lease
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "c1b3a312f97f8945bf7363efcdf57bc3aaee3381"
+          expected="$(printf '%s\n' blueprint/blueprint.json blueprint/src/chapters/ChemicalEngineering.tex blueprint/src/chapters/overview.tex catalog/type_index.json.gz docs/domains/ChemicalEngineering.md docs/domains/README.md docs/zh-CN/domains/README.md)"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$expected"
+          test "$(git ls-remote origin refs/heads/review/task-42-v0100-integration | cut -f1)" = "c1b3a312f97f8945bf7363efcdf57bc3aaee3381"
+          git push origin HEAD:refs/heads/review/task-42-v0100-integration
+          echo "PUBLISHED_EXACT_SHA=$(git rev-parse HEAD)"
