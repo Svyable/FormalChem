@@ -155,7 +155,7 @@ theorem resistiveFlux_limit (kG kL m pG cL : ℝ) :
   exact tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_left _ _ tendsto_id)
 
 /-- A nonzero steady flux realizes a strictly positive interfacial kinetic drop. -/
-theorem resistiveInterface_nonempty : ResistiveInterface 2 4 2 1 7 1 (3 / 2) 5 2 := by
+theorem resistiveInterface_nonempty : ResistiveInterface 2 4 2 1 6 1 (3 / 2) 5 2 := by
   constructor <;> norm_num
 
 end
