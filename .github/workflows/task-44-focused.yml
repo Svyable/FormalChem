@@ -1,0 +1,31 @@
+name: TASK-44 focused verification
+on:
+  push:
+    branches: [audit/task-44-beer-lambert-quantities]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0634b470cfde20a9cb090c58ce31194ec10aaaf6
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install exact toolchain and cache
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - name: Focused build and exact named audit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "0634b470cfde20a9cb090c58ce31194ec10aaaf6"
+          src=FormalChem/AnalyticalChemistry/BeerLambertQuantities.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' "$src"
+          lake build FormalChem.AnalyticalChemistry.BeerLambertQuantities
+          lake env lean -DwarningAsError=true "$src"
+          bash scripts/verify_axioms.sh --profile standard_only FormalChem.AnalyticalChemistry.BeerLambertQuantities FormalChem.AnalyticalChemistry.BeerLambert.path_attenuation_concentration_dim FormalChem.AnalyticalChemistry.BeerLambert.opticalDepth_inverse_dim FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_value FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_in_units FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_add_path FormalChem.AnalyticalChemistry.BeerLambert.decadicAbsorbanceQ_value FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthInverseQ_opticalDepthQ FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_opticalDepthInverseQ FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthInverseQ_in_units FormalChem.AnalyticalChemistry.BeerLambert.transmissionInverseQ_transmittanceQ FormalChem.AnalyticalChemistry.BeerLambert.transmittanceQ_of_radiativeAttenuation FormalChem.AnalyticalChemistry.BeerLambert.opticalDepthQ_zero_path FormalChem.AnalyticalChemistry.BeerLambert.zero_path_not_injective FormalChem.AnalyticalChemistry.BeerLambert.zero_attenuation_not_injective FormalChem.AnalyticalChemistry.BeerLambert.absorbanceQ_value FormalChem.AnalyticalChemistry.BeerLambert.recoverConcQ_absorbanceQ
+          lake env leanchecker --fresh FormalChem.AnalyticalChemistry.BeerLambertQuantities
