@@ -201,11 +201,17 @@ theorem absorbanceQ_value (l : Quantity (base .length))
     (E : Matrix W S (Quantity MolarAttenuation)) (c : S → Quantity Concentration) :
     (fun w => (absorbanceQ l E c w).value) =
       absorbance l.value (fun w s => (E w s).value) (fun s => (c s).value) := by
+  let M : Matrix W S ℝ := fun w s => (E w s).value
+  let v : S → ℝ := fun s => (c s).value
   funext w
-  change (Quantity.valueAddEquiv Dimensionless) (∑ s, opticalDepthQ l (E w s) (c s)) = _
-  rw [map_sum]
-  simp only [Quantity.valueAddEquiv_apply, opticalDepthQ_value, absorbance, smul_mulVec,
-    Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct]
+  have hs : absorbance l.value M v w = l.value * (M *ᵥ v) w := by
+    rw [absorbance, smul_mulVec, Pi.smul_apply, smul_eq_mul]
+  change (Quantity.valueAddEquiv Dimensionless) (∑ s, opticalDepthQ l (E w s) (c s)) =
+    absorbance l.value M v w
+  rw [map_sum, hs]
+  simp only [Quantity.valueAddEquiv_apply, opticalDepthQ_value]
+  change ∑ s, l.value * (E w s).value * (c s).value =
+    l.value * ∑ s, (E w s).value * (c s).value
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro s _
