@@ -1,0 +1,31 @@
+name: TASK-43 focused verification
+on:
+  push:
+    branches: [audit/task-43-interface-resistance]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0ca5858b953bb71ae7f39f36ff7bdb3716890024
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install exact toolchain and cache
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - name: Focused build and exact named audit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "0ca5858b953bb71ae7f39f36ff7bdb3716890024"
+          src=FormalChem/ChemicalEngineering/FilmInterfacialResistance.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' "$src"
+          lake build FormalChem.ChemicalEngineering.FilmInterfacialResistance
+          lake env lean -DwarningAsError=true "$src"
+          bash scripts/verify_axioms.sh --profile standard_only FormalChem.ChemicalEngineering.FilmInterfacialResistance FormalChem.ChemicalEngineering.FilmTheory.resistiveTotal_pos FormalChem.ChemicalEngineering.FilmTheory.ResistiveInterface.pressure_balance FormalChem.ChemicalEngineering.FilmTheory.resistiveInterface_iff FormalChem.ChemicalEngineering.FilmTheory.resistiveInterface_existsUnique FormalChem.ChemicalEngineering.FilmTheory.resistiveInterface_zero_iff FormalChem.ChemicalEngineering.FilmTheory.resistiveTotal_zero FormalChem.ChemicalEngineering.FilmTheory.resistiveFlux_strictAntiOn FormalChem.ChemicalEngineering.FilmTheory.resistiveFlux_strictMonoOn FormalChem.ChemicalEngineering.FilmTheory.resistiveFlux_zero_drive FormalChem.ChemicalEngineering.FilmTheory.resistiveFlux_limit FormalChem.ChemicalEngineering.FilmTheory.resistiveInterface_nonempty
+          lake env leanchecker --fresh FormalChem.ChemicalEngineering.FilmInterfacialResistance
