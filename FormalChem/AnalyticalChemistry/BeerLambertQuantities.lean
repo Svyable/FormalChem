@@ -83,9 +83,10 @@ theorem opticalDepthQ_in_units (u : UnitScale) (l : Quantity (base .length))
     (e : Quantity MolarAttenuation) (c : Quantity Concentration) :
     (opticalDepthQ l e c).value = toUnits u l * toUnits u e * toUnits u c := by
   have ht : Real.log 10 ≠ 0 := (Real.log_pos (by norm_num)).ne'
-  rw [← toUnits_dimensionless u (opticalDepthQ l e c), opticalDepthQ, toUnits_smul,
-    Chemlib.Foundations.DimensionalChemistry.beerLambert, toUnits_cast,
-    toUnits_mul, toUnits_mul, toUnits_smul]
+  rw [← toUnits_dimensionless u (opticalDepthQ l e c)]
+  change toUnits u ((Real.log 10) • Quantity.cast (by dim_eq)
+    (((Real.log 10)⁻¹ • e) * l * c) : Quantity Dimensionless) = _
+  rw [toUnits_smul, toUnits_cast, toUnits_mul, toUnits_mul, toUnits_smul]
   calc
     _ = (Real.log 10 * (Real.log 10)⁻¹) * (toUnits u l * toUnits u e * toUnits u c) := by ring
     _ = _ := by rw [mul_inv_cancel₀ ht, one_mul]
