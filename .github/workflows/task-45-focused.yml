@@ -1,0 +1,37 @@
+name: TASK-45 focused verification
+on:
+  push:
+    branches: [audit/task-45-sedimentation-quantities]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9cc44134ef94cedbc8a301fffe2fd565714d44e9
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install exact toolchain and cache
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - uses: actions/cache@v4
+        with:
+          path: .lake/build
+          key: task45-native-v0100-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
+      - name: Focused warning-fatal build
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "9cc44134ef94cedbc8a301fffe2fd565714d44e9"
+          src=FormalChem/PolymerAndSoftMatter/SedimentationQuantities.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' "$src"
+          lake build FormalChem.PolymerAndSoftMatter.SedimentationQuantities
+          lake env lean -DwarningAsError=true "$src"
+      - name: Exact named audit
+        run: bash scripts/verify_axioms.sh --profile standard_only FormalChem.PolymerAndSoftMatter.SedimentationQuantities FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.buoyantMassQ_in_units FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.scaleHeightQ_value FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.scaleHeightQ_in_units FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.profileQ_value FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.profileQ_in_units FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.profileQ_at_scaleHeight FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.neutral_profileQ FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.stokesMobilityQ_value FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.sedimentationDiffusivityQ_value FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.idealPressureQ_eq_particle FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.latticeEnergyQ_closed_minimum FormalChem.PolymerAndSoftMatter.SedimentationEquilibrium.latticeEquilibriumQ_chemicalPotential_const
+      - name: Independent fresh kernel replay
+        run: lake env leanchecker --fresh FormalChem.PolymerAndSoftMatter.SedimentationQuantities
