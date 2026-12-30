@@ -257,6 +257,7 @@ public import FormalChem.SpectroscopyAndPhotochemistry.Photophysics
 public import FormalChem.SpectroscopyAndPhotochemistry.RamanDepolarization
 public import FormalChem.SpectroscopyAndPhotochemistry.RamanScattering
 public import FormalChem.SpectroscopyAndPhotochemistry.SpinEcho
+public import FormalChem.SpectroscopyAndPhotochemistry.SpinEchoDesign
 public import FormalChem.SpectroscopyAndPhotochemistry.TwoPhotonAbsorption
 public import FormalChem.SpectroscopyAndPhotochemistry.ZeemanEffect
 public import FormalChem.StatisticalMechanics.BlockSpinRG
