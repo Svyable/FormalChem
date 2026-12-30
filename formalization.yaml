@@ -5372,6 +5372,8 @@ entries:
   domain: SpectroscopyAndPhotochemistry
   kind: core_library
   path: FormalChem/SpectroscopyAndPhotochemistry/SpinEcho.lean
+  support_paths:
+  - FormalChem/SpectroscopyAndPhotochemistry/SpinEchoInverse.lean
   status: proved
   axioms: standard_only
   notes: 'Ensemble of noninteracting spins with static field inhomogeneity and a hard refocusing pulse; J-modulation, radiation
