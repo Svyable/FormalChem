@@ -62,7 +62,7 @@ lemma gap_identity (a h : ℝ) (ds : List ℝ)
     linarith
   rw [ht, geometry, tail_identity h, hd, penalty, boundary]
   field_simp
-  <;> ring
+  ring
 
 lemma tail_bound (h q : ℝ) (ds : List ℝ) (_hh : 0 < h) (ok : legal q ds) :
     0 ≤ deviation h q ds ∧ h / 6 * deviation h q ds ≤ excess h q ds := by
