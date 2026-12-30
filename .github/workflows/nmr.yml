@@ -1,7 +1,7 @@
 name: NMR proof and replay
 on:
   pull_request:
-    paths: ['FormalChem/SpectroscopyAndPhotochemistry/PulseTiming.lean', '.github/workflows/nmr.yml', 'docs/nmr/**']
+    paths: ['Research/FormalChem/SpectroscopyAndPhotochemistry/PulseTiming.lean', '.github/workflows/nmr.yml', 'docs/nmr/**']
 permissions:
   contents: read
 jobs:
@@ -23,13 +23,14 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          lake build +FormalChem.SpectroscopyAndPhotochemistry.PulseTiming
+          lake build +FormalChem.SpectroscopyAndPhotochemistry.SpinEcho
+          lake env lean -R Research -DwarningAsError=true -DautoImplicit=false -o .lake/build/lib/lean/FormalChem/SpectroscopyAndPhotochemistry/PulseTiming.olean Research/FormalChem/SpectroscopyAndPhotochemistry/PulseTiming.lean
       - name: Audit every lemma
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import re, subprocess
-          s=open('FormalChem/SpectroscopyAndPhotochemistry/PulseTiming.lean').read()
+          s=open('Research/FormalChem/SpectroscopyAndPhotochemistry/PulseTiming.lean').read()
           assert not re.search(r'\b(sorry|axiom|admit|native_decide)\b',s)
           names=re.findall(r'^(?:lemma|theorem) (\w+)',s,re.M)
           ns=re.search(r'^namespace (\S+)',s,re.M)[1]
