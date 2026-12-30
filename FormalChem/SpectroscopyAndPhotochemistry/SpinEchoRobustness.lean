@@ -6,6 +6,7 @@ public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finset.Prod
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.Ring
 
 /-!
@@ -114,5 +115,50 @@ theorem compress (s : Finset ι) (x y : ι → ℝ) (hx : Set.InjOn x (↑s : Se
     have hrs : r ∈ pairs s x :=
       Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨ht hi, ht hj⟩, hrx⟩
     exact ⟨(hl r hrs).trans hlo, hup.trans (hu r hrs)⟩
+
+/-- Four readings can be necessary. With C = 144 the weights correspond
+to counts 12, 6, 2 and 1. The full data admit slope 27/28. Each deletion
+admits a slope that violates one of the two binding pair constraints. -/
+theorem four_necessary :
+    ∃ x y : Bool × Bool → ℝ, Fits Finset.univ x y 2 (27 / 28) ∧
+      ∀ k : Bool × Bool, ∃ D : ℝ, Fits (Finset.univ.erase k) x y 2 D ∧
+        ¬ Fits Finset.univ x y 2 D := by
+  let x : Bool × Bool → ℝ := fun i =>
+    if i.1 then (if i.2 then 144 else 36) else (if i.2 then 4 else 1)
+  let y : Bool × Bool → ℝ := fun i =>
+    if i.1 then (if i.2 then 140 else 32) else (if i.2 then 1 else 2)
+  refine ⟨x, y, ⟨by norm_num, -24 / 28, ?_⟩, ?_⟩
+  · rintro ⟨a, b⟩ _
+    cases a <;> cases b <;> norm_num [x, y, abs_le]
+  rintro ⟨a, b⟩
+  cases a <;> cases b
+  · refine ⟨1, ⟨by norm_num, -5, ?_⟩, ?_⟩
+    · rintro ⟨u, v⟩ hi
+      cases u <;> cases v <;> norm_num [x, y, abs_le] at hi ⊢
+    · intro h
+      have hn := ((fits_iff Finset.univ Finset.univ_nonempty x y 2 _).mp h).2
+        (false, false) (Finset.mem_univ _) (true, false) (Finset.mem_univ _)
+      norm_num [x, y] at hn
+  · refine ⟨26 / 27, ⟨by norm_num, -18 / 27, ?_⟩, ?_⟩
+    · rintro ⟨u, v⟩ hi
+      cases u <;> cases v <;> norm_num [x, y, abs_le] at hi ⊢
+    · intro h
+      have hn := ((fits_iff Finset.univ Finset.univ_nonempty x y 2 _).mp h).2
+        (true, true) (Finset.mem_univ _) (false, true) (Finset.mem_univ _)
+      norm_num [x, y] at hn
+  · refine ⟨142 / 143, ⟨by norm_num, -142 / 143, ?_⟩, ?_⟩
+    · rintro ⟨u, v⟩ hi
+      cases u <;> cases v <;> norm_num [x, y, abs_le] at hi ⊢
+    · intro h
+      have hn := ((fits_iff Finset.univ Finset.univ_nonempty x y 2 _).mp h).2
+        (false, false) (Finset.mem_univ _) (true, false) (Finset.mem_univ _)
+      norm_num [x, y] at hn
+  · refine ⟨9 / 10, ⟨by norm_num, -9 / 10, ?_⟩, ?_⟩
+    · rintro ⟨u, v⟩ hi
+      cases u <;> cases v <;> norm_num [x, y, abs_le] at hi ⊢
+    · intro h
+      have hn := ((fits_iff Finset.univ Finset.univ_nonempty x y 2 _).mp h).2
+        (true, true) (Finset.mem_univ _) (false, true) (Finset.mem_univ _)
+      norm_num [x, y] at hn
 
 end FormalChem.SpectroscopyAndPhotochemistry.SpinEchoRobustness
