@@ -1,0 +1,20 @@
+name: NMR clean build
+on:
+  push:
+    branches: [audit/nmr-inverse-replay]
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - run: lake build FormalChem.SpectroscopyAndPhotochemistry.SpinEcho
+      - run: lake env leanchecker --help
