@@ -7,14 +7,51 @@ permissions:
 jobs:
   lean:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sha: 2d1e6668bb905d26804df488f5ee57034c474d15
+            module: FormalChem.SpectroscopyAndPhotochemistry.SpinEchoInverse
+            names: log_signal recover_both single_count gradient_alias
+          - sha: 86fffcbc46635459b9de9c813cc83212a849a8e6
+            module: FormalChem.SpectroscopyAndPhotochemistry.SpinEchoRobustness
+            names: fits_iff pair_iff compress
+          - sha: 0e616eaee932b67cb1c3305a8e371f6aee105cdc
+            module: FormalChem.SpectroscopyAndPhotochemistry.SpinEchoDesign
+            names: error_bound attain minimax_lower extreme_counts
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ matrix.sha }}
           persist-credentials: false
       - name: Install Lean
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: lake exe cache get
-      - run: lake build FormalChem.SpectroscopyAndPhotochemistry.SpinEcho
-      - run: lake env leanchecker --help
+      - name: Build pinned module and audit every theorem
+        env:
+          TARGET: ${{ matrix.sha }}
+          MOD: ${{ matrix.module }}
+          NAMES: ${{ matrix.names }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          lake build "$MOD"
+          printf 'import %s\n' "$MOD" > Audit.lean
+          for n in $NAMES; do echo "#print axioms $MOD.$n" >> Audit.lean; done
+          lake env lean Audit.lean | tee audit.log
+          python3 - "$MOD" $NAMES <<'PY'
+          import re, sys
+          log = open('audit.log').read()
+          for n in sys.argv[2:]:
+              key = sys.argv[1]+'.'+n
+              match = re.search(re.escape(key)+r"' depends on axioms: *\[([^\]]*)\]", log)
+              if not match and key+"' does not depend on any axioms" in log:
+                  continue
+              assert match, key
+              assert set(match[1].replace(',', ' ').split()) <= {'propext','Classical.choice','Quot.sound'}, key
+          PY
+      - name: Independent fresh kernel replay
+        run: lake env leanchecker --fresh "${{ matrix.module }}"
