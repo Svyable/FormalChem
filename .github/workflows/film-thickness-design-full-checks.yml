@@ -1,0 +1,146 @@
+name: Film thickness design full checks (fork only)
+on:
+  push:
+    branches: ["gate/film-thickness-design-full-checks"]
+permissions:
+  contents: read
+concurrency:
+  group: film-thickness-design-full-checks
+  cancel-in-progress: true
+env:
+  FEATURE: c08f44ad2549368ca026edcb67bd5fb2850c2d54
+  BASE: 0f47d9e3f78fde66016814cc2162f1d185449d44
+  MOD_B: FormalChem.ChemicalEngineering.FilmThicknessDesign
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      # The feature commit itself is checked out, so this workflow file is not in the checked tree.
+      - uses: actions/checkout@v4
+        with:
+          ref: c08f44ad2549368ca026edcb67bd5fb2850c2d54
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact source and banned constructs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$FEATURE"
+          test "$(git merge-base "$BASE" HEAD)" = "$BASE"
+          git diff --name-status "$BASE" HEAD
+          ! grep -nE '\b(sorry|admit|native_decide|axiom|unsafe|implemented_by|extern|csimp)\b' \
+            FormalChem/ChemicalEngineering/FilmThicknessDesign.lean \
+            FormalChemTest/FilmThicknessDesign.lean
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - id: build
+        run: bash scripts/build_all.sh
+      - name: Warning-fatal build of the new files
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          for f in FormalChem/ChemicalEngineering/FilmThicknessDesign FormalChemTest/FilmThicknessDesign; do
+            lake env lean -DwarningAsError=true "$f.lean"
+          done
+      - name: Named axiom audit
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re, subprocess
+          names = []
+          for f in ("ChemicalEngineering/FilmThicknessDesign",):
+              s = open(f"FormalChem/{f}.lean").read()
+              ns = re.search(r"^namespace (\S+)", s, re.M).group(1)
+              names += [f"{ns}.{n}" for n in re.findall(r"^(?:theorem|def|structure) (\S+)", s, re.M)]
+          open("/tmp/Audit.lean", "w").write(
+              "import FormalChem.ChemicalEngineering.FilmThicknessDesign\n"
+              + "".join(f"#print axioms {n}\n" for n in names))
+          out = subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "/tmp/Audit.lean"],
+                               capture_output=True, text=True, check=True).stdout
+          for n in names:
+              m = re.search("'" + re.escape(n) + r"' depends on axioms: \[(.*?)\]", out, re.S)
+              used = {x.strip() for x in m.group(1).split(",")} if m else set()
+              assert m or f"'{n}' does not depend on any axioms" in out, n
+              assert used <= {"propext", "Classical.choice", "Quot.sound"}, (n, used)
+          assert len(names) == 9, len(names)
+          print("standard axioms only:", len(names), "declarations")
+          PY
+      - name: Library lint on the module
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$MOD_B" > /tmp/modules.txt
+          lake exe batteries/runLinter "$MOD_B" --no-build --only-modules=/tmp/modules.txt
+      - name: Fresh kernel replay
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: lake env leanchecker --fresh "$MOD_B"
+      - name: Module system
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: lake exe module-system
+      - name: Library lint target and lake lint
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          lake build FormalChemLint
+          lake lint
+      - name: Tests and examples
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          lake build FormalChemTest.All
+          bash scripts/check_tests.sh
+          bash scripts/check_examples.sh
+      - name: Install pyyaml
+        if: ${{ !cancelled() }}
+        run: python3 -m pip install pyyaml
+      - name: docs_build check
+        if: ${{ !cancelled() }}
+        run: python3 -B scripts/docs_build.py --check
+      - name: Blueprint check
+        if: ${{ !cancelled() }}
+        run: python3 -B scripts/build_blueprint.py --check
+      - name: check_repo unmodified
+        if: ${{ !cancelled() }}
+        run: python3 -B scripts/check_repo.py
+      - name: check_repo with the count and the registration of the new file set aside
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          cp scripts/check_repo.py /tmp/check_repo.orig
+          python3 - <<'PY'
+          p = "scripts/check_repo.py"
+          s = open(p, encoding="utf-8").read()
+          new = '{"FormalChem/ChemicalEngineering/FilmThicknessDesign.lean"}' 
+          for a, b in [('require(name in registered, f"unregistered module',
+                        f'require(name in registered | {new}, f"unregistered module'),
+                       ('require(len(files) == 308, f"expected 308', 'require(len(files) == 309, f"expected 309'),
+                       ('"modules": len(list((ROOT / "FormalChem").rglob("*.lean"))),',
+                        '"modules": len(list((ROOT / "FormalChem").rglob("*.lean"))) - 1,')]:
+              assert s.count(a) == 1, a
+              s = s.replace(a, b)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          git diff
+          status=0
+          python3 -B scripts/check_repo.py || status=$?
+          cp /tmp/check_repo.orig scripts/check_repo.py
+          git diff --exit-code
+          exit $status
+      - name: Heartbeat profile of the changed modules
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B scripts/profile_heartbeats.py --git-diff "$BASE" \
+            --max-files 40 --fail-on-regression --sample --github-summary
+      - name: Protected types and migration replay
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B scripts/replay_transport.py
+      - name: CI fault injections
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B scripts/self_test_ci.py --fast
