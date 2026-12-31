@@ -18,8 +18,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "4b7c5b0c37831e3f15eff1095ce149917c693a84"
-          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ThicknessResistanceIdentifiability.lean)" = "7e27c2eab0f39a7fcdc50e7d55080f73a27b4a73"
+          test "$(git rev-parse HEAD^)" = "66a08c797f03c035c04355f2681a0658ecace393"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ThicknessResistanceIdentifiability.lean)" = "8f2b625ccc86fe9980abdd1d1d22899d2f402590"
           test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmInterfacialResistance.lean)" = "1c4a7cbbc7e439627f75078376f36cf11de87491"
           test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmTheory.lean)" = "d029abd66fd514946f5fe7f4314618bb205dc247"
           test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
