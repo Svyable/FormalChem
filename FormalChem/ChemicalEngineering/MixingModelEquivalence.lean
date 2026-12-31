@@ -68,7 +68,7 @@ theorem peclet_mul_closedVariance_atTop :
   field_simp [hp.ne']
 
 /-- Leading-order real stage count, not a physical integer stage number. -/
-def n_eq (p : ℝ) : ℝ := p / 2
+def nEq (p : ℝ) : ℝ := p / 2
 
 /-- Exact real variance-matching count at finite positive Péclet number. -/
 def exactStageCount (p : ℝ) : ℝ := 1 / closedVariance p
@@ -94,10 +94,10 @@ theorem finite_variance_order {p : ℝ} (hp : 0 < p) :
 
 /-- The approximation undercounts the real finite-Péclet variance match. -/
 theorem n_eq_lt_exactStageCount {p : ℝ} (hp : 0 < p) :
-    n_eq p < exactStageCount p := by
+    nEq p < exactStageCount p := by
   have hv := (closedVariance_mem_Ioo hp).1
   have h := (lt_div_iff₀ hp).mp (closedVariance_lt_two_div hp)
-  rw [n_eq, exactStageCount, lt_div_iff₀ hv]
+  rw [nEq, exactStageCount, lt_div_iff₀ hv]
   calc
     p / 2 * closedVariance p = (closedVariance p * p) / 2 := by ring
     _ < 1 := by linarith
@@ -105,32 +105,32 @@ theorem n_eq_lt_exactStageCount {p : ℝ} (hp : 0 < p) :
 /-- The inverse leading count matches the dispersion variance asymptotically
     in relative (rather than absolute) error. -/
 theorem n_eq_mul_closedVariance_atTop :
-    Tendsto (fun p : ℝ => n_eq p * closedVariance p) atTop (𝓝 1) := by
+    Tendsto (fun p : ℝ => nEq p * closedVariance p) atTop (𝓝 1) := by
   have h := peclet_mul_closedVariance_atTop.div_const 2
   apply (show Tendsto _ _ (𝓝 (1 : ℝ)) by simpa using h).congr
   intro p
-  unfold n_eq
+  unfold nEq
   ring
 
 /-- The exact real variance-matching count equals its leading approximation
     asymptotically in ratio. -/
 theorem exactStageCount_div_n_eq_atTop :
-    Tendsto (fun p : ℝ => exactStageCount p / n_eq p) atTop (𝓝 1) := by
+    Tendsto (fun p : ℝ => exactStageCount p / nEq p) atTop (𝓝 1) := by
   have h := n_eq_mul_closedVariance_atTop.inv₀ (by norm_num : (1 : ℝ) ≠ 0)
   apply (show Tendsto _ _ (𝓝 (1 : ℝ)) by simpa using h).congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with p hp
   have hv := (closedVariance_mem_Ioo hp).1
-  unfold exactStageCount n_eq
+  unfold exactStageCount nEq
   field_simp [hp.ne', hv.ne']
 
 /-- At Péclet number two the approximation predicts one tank, but the
     dispersion variance is strictly below the dimensionless single-tank
     variance. Thus finite equality cannot replace the limit theorem. -/
 theorem one_tank_approximation_not_exact :
-    n_eq 2 = 1 ∧ closedVariance 2 <
+    nEq 2 = 1 ∧ closedVariance 2 <
       variance id (residenceMeasure (seriesDensity 1 1)) := by
   constructor
-  · norm_num [n_eq]
+  · norm_num [nEq]
   · rw [ResidenceTimeDistribution.series_variance one_pos le_rfl]
     norm_num
     exact (closedVariance_mem_Ioo (by norm_num : (0 : ℝ) < 2)).2
