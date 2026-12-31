@@ -5,6 +5,7 @@ Authors: FormalChem Contributors
 -/
 module
 
+public import FormalChemTest.ActivationTemperatureError
 public import FormalChemTest.ChemlibIntegration
 public import FormalChemTest.DynamicsAndStructure
 public import FormalChemTest.FilmThicknessError
