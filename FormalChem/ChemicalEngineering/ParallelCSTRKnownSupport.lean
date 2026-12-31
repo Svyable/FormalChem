@@ -166,6 +166,7 @@ theorem sharp_probability_box {n : ℕ} {τ : Fin (n + 1) → ℝ} (hτ : Functi
   let v : Fin (n + 1) → ℝ := fun _ => u
   have hvsum : ∑ j, v j = 1 := by
     simp [v, u, nsmul_eq_mul]
+    exact mul_inv_cancel₀ (by positivity)
   let B : ℝ := ∑ j, |z j|
   have hB : 0 ≤ B := Finset.sum_nonneg (fun j _ => abs_nonneg (z j))
   let ε₀ : ℝ := u / (B + 1)
@@ -178,7 +179,7 @@ theorem sharp_probability_box {n : ℕ} {τ : Fin (n + 1) → ℝ} (hτ : Functi
   have hwnon (j : Fin (n + 1)) : 0 ≤ w j := by
     have hbz : |z j| ≤ B := Finset.single_le_sum (fun k _ => abs_nonneg (z k)) (mem_univ j)
     have hez := mul_le_mul_of_nonneg_left hbz hε.le
-    have hneg := mul_le_mul_of_nonneg_left (neg_abs_le_self (z j)) hε.le
+    have hneg := mul_le_mul_of_nonneg_left ((abs_le.mp (le_refl (|z j|))).1) hε.le
     change 0 ≤ u + ε * z j
     nlinarith only [hbudget, hez, hneg, hε]
   have hwsum : ∑ j, w j = 1 := by
@@ -300,7 +301,7 @@ private theorem nodeDenominator_ne {n : ℕ} {τ : Fin (n + 1) → ℝ}
 private theorem isolator_degree {n : ℕ} (τ : Fin (n + 1) → ℝ) (i : Fin (n + 1)) :
     (isolator τ i).natDegree = n := by
   unfold isolator
-  rw [Polynomial.natDegree_prod_of_monic (fun _ _ => monic_X_sub_C _)]
+  rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
   simp
 
 private theorem isolator_eval {n : ℕ} (τ : Fin (n + 1) → ℝ) (i j : Fin (n + 1)) :
@@ -316,7 +317,7 @@ private theorem isolator_eval {n : ℕ} (τ : Fin (n + 1) → ℝ) (i j : Fin (n
 
 private theorem isolator_eval_sum {n : ℕ} (τ : Fin (n + 1) → ℝ) (i : Fin (n + 1)) (x : ℝ) :
     (∑ k : Fin (n + 1), (isolator τ i).coeff k.val * x ^ k.val) = (isolator τ i).eval x := by
-  rw [Polynomial.eval_eq_sum_range' (by rw [isolator_degree]; omega),
+  rw [Polynomial.eval_eq_sum_range' (n := n + 1) (by rw [isolator_degree]; omega),
     Fin.sum_univ_eq_sum_range]
 
 private theorem isolator_moment {n : ℕ} (τ w : Fin (n + 1) → ℝ) (i : Fin (n + 1)) :
@@ -354,7 +355,7 @@ theorem inverse_entry_lagrange {n : ℕ} {τ : Fin (n + 1) → ℝ} (hτ : Funct
 
 private theorem positive_poly_degree {n : ℕ} (τ : Fin (n + 1) → ℝ) (i : Fin (n + 1)) :
     (∏ j ∈ (univ.erase i : Finset (Fin (n + 1))), (X + C (τ j))).natDegree = n := by
-  rw [Polynomial.natDegree_prod_of_monic (fun _ _ => monic_X_add_C _)]
+  rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => monic_X_add_C _)]
   simp
 
 /-- Positive roots make the absolute Lagrange numerator coefficients equal to the
@@ -395,14 +396,14 @@ theorem normalized_row_product {n : ℕ} {τ : Fin (n + 1) → ℝ}
     rw [Polynomial.eval_eq_sum_range' hdeg, Fin.sum_univ_eq_sum_range]
     simp
   have hzero : Q.coeff 0 = ∏ j ∈ (univ.erase i : Finset (Fin (n + 1))), τ j := by
-    rw [← Polynomial.eval_zero]
+    rw [Polynomial.coeff_zero_eq_eval_zero]
     simp [Q, Polynomial.eval_prod]
   have hone : Q.eval 1 = ∏ j ∈ (univ.erase i : Finset (Fin (n + 1))), (1 + τ j) := by
     simp [Q, Polynomial.eval_prod]
   have htail : (∑ k : Fin (n + 1), if k = 0 then 0 else Q.coeff k.val) =
       (∑ k : Fin (n + 1), Q.coeff k.val) - Q.coeff 0 := by
     calc
-      _ = ∑ k : Fin (n + 1), Q.coeff k.val - (if k = 0 then Q.coeff k.val else 0) := by
+      _ = ∑ k : Fin (n + 1), (Q.coeff k.val - (if k = 0 then Q.coeff k.val else 0)) := by
         apply Finset.sum_congr rfl
         intro k _
         split <;> simp_all
@@ -422,7 +423,11 @@ theorem single_known_branch_norm (τ : Fin 1 → ℝ) (i : Fin 1) : normalizedRo
   unfold normalizedRowNorm boxAmplification normalizedBudget
   apply Finset.sum_eq_zero
   intro k _
-  have hk : k = 0 := Subsingleton.elim _ _
+  have hk : k = 0 := by
+    apply Fin.ext
+    change k.val = 0
+    have := k.isLt
+    omega
   simp [hk]
 
 /-- For two known means 1 and 3, the exact row gain is one-half. -/
