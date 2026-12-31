@@ -30,16 +30,18 @@ function of the readings, and any finite number of spikes, repeats included, is 
 
 ## Provenance
 The signal law is `additionSignal`. For the variance of the estimate, optimality of a two-point
-design at zero and a largest spike was derived by Gössler, Hofer and Goessler (arXiv:2606.07406);
-see also the earlier design studies they cite. The statements here concern the worst case over
-bounded errors instead. The reduction to pairs of states is `mem_recoveryError_iff`. For exact
-spikes the comparison of two samples is the classical linearization `s / v = K / V + s / V` of the
-saturating rate law, with the amount in the place of `K`; the spike error is the added ingredient.
+design at zero and a largest spike, when the measurement error does not decrease with the signal,
+was derived by Gössler, Hofer and Goessler (2026, preprint, arXiv:2606.07406); see also the earlier
+design studies they cite. The statements here concern the worst case over bounded errors instead.
+The reduction to pairs of states is `mem_recoveryError_iff`. For exact spikes the comparison of two
+samples is the classical linearization `s / v = K / V + s / V` of the saturating rate law, with the
+amount in the place of `K`; the spike error is the added ingredient.
 
 ## Physical Scope
 - Linear working range on a common final-volume basis; spike and native analyte respond equally.
 - The matrix factor is unknown, positive and common to all portions; the blank `b` is known. With an
-  unknown blank the amount is not determined, by `amount_bias`.
+  unknown blank the amount is not determined: `(c, b)` and `(c + d, b - α * k * d)` give the same
+  signals. The bias from an ignored blank is `amount_bias`.
 - `c`, `C`, `q` and the spikes share one unit; `r` and `e` are dimensionless and below one.
 - Relative errors describe readings and pipetting with proportional error. They are deterministic
   bounds; no distribution is assumed, and averaging repeats is not modelled.

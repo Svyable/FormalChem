@@ -15,8 +15,8 @@ sees only the record and returns a number for the target `τ θ`.
 
 ## Provenance
 The statement is the classical identity "least error is half the diameter of the set of targets
-sharing a record" of information-based complexity and optimal recovery (Smolyak; Micchelli and
-Rivlin; Traub, Wasilkowski and Wozniakowski). The proof here is self-contained.
+sharing a record" of information-based complexity and optimal recovery (Smolyak 1965; Micchelli and
+Rivlin 1977; Traub, Wasilkowski and Wozniakowski 1988). The proof here is self-contained.
 
 ## Physical Scope
 - The statement is about sets and real numbers and involves no physical law.
