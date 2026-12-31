@@ -43,6 +43,7 @@ public import FormalChem.ChemicalEngineering.MixingVarianceContraction
 public import FormalChem.ChemicalEngineering.MixingVarianceIdentifiability
 public import FormalChem.ChemicalEngineering.MixingVarianceIteration
 public import FormalChem.ChemicalEngineering.ParallelCSTRMoments
+public import FormalChem.ChemicalEngineering.ParallelCSTRNoise
 public import FormalChem.ChemicalEngineering.PinchAnalysis
 public import FormalChem.ChemicalEngineering.ReactionEnthalpy
 public import FormalChem.ChemicalEngineering.ResidenceTimeDistribution
