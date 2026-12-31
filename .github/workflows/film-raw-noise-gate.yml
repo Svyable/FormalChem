@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: 0BSD
+name: Passive two-film raw observation native gate
+on:
+  push:
+    branches: ["research/film-raw-noise-native-gate"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Exact target and strict leaf
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "c3bb587de266b86c4084c3b11e641d3342563c3b"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/film-raw-noise-gate.yml"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "2ffd31331d6537e9400c9fcba73ebf379c160084"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmRawNoiseIdentifiability.lean)" = "5837cf21f62abc86891adc7303d3190db6ab542b"
+          test "$(git rev-parse HEAD:FormalChem.lean)" = "8e657d6c0020e8290601c7df94207da17e62c0e7"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmInterfacialResistance.lean)" = "1c4a7cbbc7e439627f75078376f36cf11de87491"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmTheory.lean)" = "d029abd66fd514946f5fe7f4314618bb205dc247"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "a07c945f9001962e32b4f2e88fd5df2c9ea29a4d"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "ee434546cf83827643726a73542f64e80de3a512"
+          lake build FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/FilmRawNoiseIdentifiability.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          cat >/tmp/FilmRawAudit.lean <<'EOF'
+          import FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.RawCompatible
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.raw_witness
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.raw_observation_iff
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.affineTotal
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.affine_total_pos
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.native_affine_total
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.native_raw_iff
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.native_affine_observation_iff
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.typed_film_compatible
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.insignificant_mono
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.significantUpper
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.significant_upper_bound
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.significant_upper_attained
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.FeasibleRawFilm
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.feasible_linear_iff
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.feasible_simultaneous_witnesses
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.feasible_upward
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.insignificant_axes_unbounded
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.feasible_bounded_iff
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.zero_drive_flux_control
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.zero_flux_band_control
+          #print axioms FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.negative_flux_band_control
+          EOF
+          lake env lean -DwarningAsError=true /tmp/FilmRawAudit.lean | tee /tmp/film-raw-audits.txt
+          python3 - <<'PY'
+          import re
+          txt = open('/tmp/film-raw-audits.txt').read()
+          names = ["FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.RawCompatible","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.raw_witness","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.raw_observation_iff","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.affineTotal","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.affine_total_pos","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.native_affine_total","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.native_raw_iff","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.native_affine_observation_iff","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.typed_film_compatible","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.insignificant_mono","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.significantUpper","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.significant_upper_bound","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.significant_upper_attained","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.FeasibleRawFilm","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.feasible_linear_iff","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.feasible_simultaneous_witnesses","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.feasible_upward","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.insignificant_axes_unbounded","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.feasible_bounded_iff","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.zero_drive_flux_control","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.zero_flux_band_control","FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability.negative_flux_band_control"]
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[(.*?)\]", txt, re.S)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',')}
+                  assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              else:
+                  assert f"'{name}' does not depend on any axioms" in txt, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh --verbose FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability
+      - name: Scoped native lint driver (same as lake lint)
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability' > /tmp/film-raw-modules.txt
+          lake exe batteries/runLinter FormalChem.ChemicalEngineering.FilmRawNoiseIdentifiability --no-build --only-modules=/tmp/film-raw-modules.txt
