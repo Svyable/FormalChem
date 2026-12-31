@@ -243,12 +243,12 @@ theorem isLeast_logAmountError_ends (hk : 0 < k) (hr : 0 ≤ r) (hr' : r < 1) (h
     linarith
   · intro B hB
     rw [← log_gap hr hr' he he' hq hC]
-    exact half_gap_le (τ := Real.log) hk hr hr' he he' hq hC (mem_Iic.2 le_rfl) (lowAmount_mem hr hr' he he' hq hC)
-      (ends_mem_Icc hq.le) hB
+    exact half_gap_le (τ := Real.log) hk hr hr' he he' hq hC (mem_Iic.2 le_rfl)
+      (lowAmount_mem hr hr' he he' hq hC) (ends_mem_Icc hq.le) hB
 
 /-- **Exact least error of the logarithm of the amount** over all finite sets of nominal spikes in
-`[0, q]` and all estimators, for relative reading error `r`, relative spike error `e`, unknown matrix
-factor and an amount of at most `C`. -/
+`[0, q]` and all estimators, for relative reading error `r`, relative spike error `e`, unknown
+matrix factor and an amount of at most `C`. -/
 theorem isLeast_logAmountError (hk : 0 < k) (hr : 0 ≤ r) (hr' : r < 1) (he : 0 ≤ e) (he' : e < 1)
     (hq : 0 < q) (hC : 0 < C) :
     IsLeast (spikeDesignError k b r e q (Iic C) Real.log)
@@ -256,7 +256,8 @@ theorem isLeast_logAmountError (hk : 0 < k) (hr : 0 ≤ r) (hr' : r < 1) (he : 0
   refine ⟨⟨2, _, ends_mem_Icc hq.le, (isLeast_logAmountError_ends hk hr hr' he he' hq hC).1⟩, ?_⟩
   rintro B ⟨n, x, hx, hB⟩
   rw [← log_gap hr hr' he he' hq hC]
-  exact half_gap_le (τ := Real.log) hk hr hr' he he' hq hC (mem_Iic.2 le_rfl) (lowAmount_mem hr hr' he he' hq hC) hx hB
+  exact half_gap_le (τ := Real.log) hk hr hr' he he' hq hC (mem_Iic.2 le_rfl)
+    (lowAmount_mem hr hr' he he' hq hC) hx hB
 
 /-- The unspiked sample and the largest spike attain `isLeast_amountError`. -/
 theorem isLeast_amountError_ends (hk : 0 < k) (hr : 0 ≤ r) (hr' : r < 1) (he : 0 ≤ e)
@@ -279,8 +280,8 @@ theorem isLeast_amountError_ends (hk : 0 < k) (hr : 0 ≤ r) (hr' : r < 1) (he :
   · exact fun B hB => half_gap_le (τ := id) hk hr hr' he he' hq hC (mem_Iic.2 le_rfl)
       (lowAmount_mem hr hr' he he' hq hC) (ends_mem_Icc hq.le) hB
 
-/-- **Exact least error of the amount itself** over all finite sets of nominal spikes in `[0, q]` and
-all estimators. -/
+/-- **Exact least error of the amount itself** over all finite sets of nominal spikes in `[0, q]`
+and all estimators. -/
 theorem isLeast_amountError (hk : 0 < k) (hr : 0 ≤ r) (hr' : r < 1) (he : 0 ≤ e) (he' : e < 1)
     (hq : 0 < q) (hC : 0 < C) :
     IsLeast (spikeDesignError k b r e q (Iic C) fun c => c)
@@ -364,7 +365,8 @@ theorem isLeast_logAmountError_exact_readings (hk : 0 < k) (he : 0 ≤ e) (he' :
     linarith
   · rintro B ⟨n, x, hx, hB⟩
     rw [← hf, ← log_gap le_rfl one_pos he he' hq one_pos]
-    exact half_gap_le (τ := Real.log) hk le_rfl one_pos he he' hq one_pos (mem_univ _) (mem_univ _) hx hB
+    exact half_gap_le (τ := Real.log) hk le_rfl one_pos he he' hq one_pos (mem_univ _)
+      (mem_univ _) hx hB
 
 end
 

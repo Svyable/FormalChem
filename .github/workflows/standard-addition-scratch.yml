@@ -24,4 +24,4 @@ jobs:
       - name: Compile
         run: |
           set -uo pipefail
-          lake build FormalChem.AnalyticalChemistry.StandardAdditionError FormalChemTest.StandardAdditionError
+          lake build FormalChem.Foundations.WorstCaseRecovery FormalChem.AnalyticalChemistry.StandardAdditionError FormalChemTest.StandardAdditionError
