@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: 0BSD
+name: Thickness resistance identification focused native gate
+on:
+  push:
+    branches: ["research/thickness-resistance-identifiability-gate-20261231"]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source pins
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "4b7c5b0c37831e3f15eff1095ce149917c693a84"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ThicknessResistanceIdentifiability.lean)" = "7e27c2eab0f39a7fcdc50e7d55080f73a27b4a73"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmInterfacialResistance.lean)" = "1c4a7cbbc7e439627f75078376f36cf11de87491"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmTheory.lean)" = "d029abd66fd514946f5fe7f4314618bb205dc247"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "a07c945f9001962e32b4f2e88fd5df2c9ea29a4d"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "ee434546cf83827643726a73542f64e80de3a512"
+          ! grep -nE '\b(sorry|admit|native_decide|axiom)\b' FormalChem/ChemicalEngineering/ThicknessResistanceIdentifiability.lean
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Warning-fatal exact leaf
+        run: |
+          set -euo pipefail
+          lake build FormalChem.ChemicalEngineering.ThicknessResistanceIdentifiability
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/ThicknessResistanceIdentifiability.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          cat >/tmp/ThicknessAudit.lean <<'EOF'
+          import FormalChem.ChemicalEngineering.ThicknessResistanceIdentifiability
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thicknessResistance
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.resistiveTotal_thickness
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.ResistiveInterface.thickness_measurement
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thickness_recovery
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thickness_three_observations_injective
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thickness_fixed_liquid
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thickness_two_probe_direction
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thickness_two_probe_direction_nonzero
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thickness_ambiguity
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thicknessInterceptError
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thicknessInterceptError_eq
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thicknessInterceptError_bound
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.thicknessInterceptError_attains
+          EOF
+          lake env lean -DwarningAsError=true /tmp/ThicknessAudit.lean | tee /tmp/thickness-audits.txt
+          python3 - <<'PY'
+          import re
+          txt = open('/tmp/thickness-audits.txt').read()
+          names = ["FormalChem.ChemicalEngineering.FilmTheory.thicknessResistance","FormalChem.ChemicalEngineering.FilmTheory.resistiveTotal_thickness","FormalChem.ChemicalEngineering.FilmTheory.ResistiveInterface.thickness_measurement","FormalChem.ChemicalEngineering.FilmTheory.thickness_recovery","FormalChem.ChemicalEngineering.FilmTheory.thickness_three_observations_injective","FormalChem.ChemicalEngineering.FilmTheory.thickness_fixed_liquid","FormalChem.ChemicalEngineering.FilmTheory.thickness_two_probe_direction","FormalChem.ChemicalEngineering.FilmTheory.thickness_two_probe_direction_nonzero","FormalChem.ChemicalEngineering.FilmTheory.thickness_ambiguity","FormalChem.ChemicalEngineering.FilmTheory.thicknessInterceptError","FormalChem.ChemicalEngineering.FilmTheory.thicknessInterceptError_eq","FormalChem.ChemicalEngineering.FilmTheory.thicknessInterceptError_bound","FormalChem.ChemicalEngineering.FilmTheory.thicknessInterceptError_attains"]
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[(.*?)\]", txt, re.S)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',')}
+                  assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              else:
+                  assert f"'{name}' does not depend on any axioms" in txt, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh FormalChem.ChemicalEngineering.ThicknessResistanceIdentifiability
+      - name: Scoped native lint
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FormalChem.ChemicalEngineering.ThicknessResistanceIdentifiability' > /tmp/thickness-modules.txt
+          lake exe batteries/runLinter FormalChem.ChemicalEngineering.ThicknessResistanceIdentifiability --no-build --only-modules=/tmp/thickness-modules.txt
