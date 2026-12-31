@@ -37,6 +37,7 @@ public import FormalChem.ChemicalEngineering.MembraneSeparation
 public import FormalChem.ChemicalEngineering.MixingModelEquivalence
 public import FormalChem.ChemicalEngineering.MixingVarianceCalibration
 public import FormalChem.ChemicalEngineering.MixingVarianceContraction
+public import FormalChem.ChemicalEngineering.MixingVarianceIdentifiability
 public import FormalChem.ChemicalEngineering.MixingVarianceIteration
 public import FormalChem.ChemicalEngineering.PinchAnalysis
 public import FormalChem.ChemicalEngineering.ReactionEnthalpy
