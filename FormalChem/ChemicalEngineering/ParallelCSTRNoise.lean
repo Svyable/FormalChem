@@ -79,7 +79,6 @@ private theorem signedPower_scale (m k : ℕ) (a : ℝ) {δ : ℝ} (hδ : 0 < δ
   have h : affineMean a δ i = δ * (a / δ + i) := by
     unfold affineMean
     field_simp [hδ.ne']
-    ring
   rw [h, mul_pow]
   ring
 
@@ -298,7 +297,7 @@ private theorem adjacent_row {n i : ℕ} (hi : i ∈ evenIndices n) :
         _ = ∑ j ∈ oddIndices n, if j = i - 1 then edgeMass n j else 0 := by
           apply Finset.sum_congr rfl
           intro j _
-          rw [show (i = j + 1) ↔ j = i - 1 by omega]
+          simp only [show (i = j + 1) ↔ j = i - 1 by omega]
         _ = _ := sum_weight_single _ _ _ (row_left_mem hi hip)
     rw [hl, pascal_edge n i hip]
 
@@ -313,7 +312,7 @@ private theorem adjacent_col {n j : ℕ} (hj : j ∈ oddIndices n) :
       _ = ∑ i ∈ evenIndices n, if i = j - 1 then edgeMass n i else 0 := by
         apply Finset.sum_congr rfl
         intro i _
-        rw [show (j = i + 1) ↔ i = j - 1 by omega]
+        simp only [show (j = i + 1) ↔ i = j - 1 by omega]
       _ = _ := sum_weight_single _ _ _ (col_left_mem hj)
   have hr : (∑ i ∈ evenIndices n, if i = j + 1 then edgeMass n j else 0) = edgeMass n j := by
     by_cases hmax : j < 2 * n + 1
