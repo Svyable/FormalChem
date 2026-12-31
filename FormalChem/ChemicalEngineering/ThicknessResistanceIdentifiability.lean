@@ -42,7 +42,6 @@ theorem resistiveTotal_thickness {DG DL m R lG lL : ℝ}
       thicknessResistance (1 / DG) (m / DL) R lG lL := by
   unfold resistiveTotal gasResistance liquidResistance thicknessResistance
   field_simp [hDG, hDL, hG, hL]
-  <;> ring
 
 /-- The observed driving force divided by a nonzero flux equals the
 controlled affine resistance, by the native signed balance law. -/
@@ -137,7 +136,7 @@ theorem thicknessInterceptError_eq {x y u v e₀ eG eL : ℝ}
       (1 + x / u + y / v) * e₀ - (x / u) * eG - (y / v) * eL := by
   unfold thicknessInterceptError
   field_simp [hu, hv]
-  <;> ring
+  ring
 
 /-- Sharp worst-case intercept error for bounded independent readout errors
 in resistance units and positive thickness increments. -/
