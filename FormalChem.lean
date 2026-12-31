@@ -34,6 +34,7 @@ public import FormalChem.ChemicalEngineering.FilmInterfacialResistance
 public import FormalChem.ChemicalEngineering.FilmTheory
 public import FormalChem.ChemicalEngineering.McCabeThiele
 public import FormalChem.ChemicalEngineering.MembraneSeparation
+public import FormalChem.ChemicalEngineering.MixingClosedThirdMoment
 public import FormalChem.ChemicalEngineering.MixingModelEquivalence
 public import FormalChem.ChemicalEngineering.MixingMomentModels
 public import FormalChem.ChemicalEngineering.MixingMomentScaleCalibration
