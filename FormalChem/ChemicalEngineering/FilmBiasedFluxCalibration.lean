@@ -57,9 +57,9 @@ theorem reading_eq_native (Dg Dl m R x z pG cL c : ℝ)
     reading (1 / Dg) (m / Dl) R c x z (pG - m * cL) =
       resistiveFlux (Dg / x) (Dl / z) m R pG cL + c := by
   have hgas : 1 / (Dg / x) = (1 / Dg) * x := by
-    field_simp [hg.ne', hx.ne']; ring
+    field_simp [hg.ne', hx.ne']
   have hliq : m / (Dl / z) = (m / Dl) * z := by
-    field_simp [hl.ne', hz.ne']; ring
+    field_simp [hl.ne', hz.ne']
   simp only [reading, total, resistiveFlux, resistiveTotal, gasResistance,
     liquidResistance, hgas, hliq]
 
@@ -193,7 +193,7 @@ theorem ambiguous_of_nonunit (x z D θ : Fin 3 → ℝ) (c : ℝ)
   have hn : ¬ Function.Injective B.mulVec :=
     fun h ↦ hB (Matrix.mulVec_injective_iff_isUnit.mp h)
   unfold Function.Injective at hn
-  push_neg at hn
+  push Not at hn
   obtain ⟨u, v, hu, huv⟩ := hn
   let q := u - v
   have hq : q ≠ 0 := sub_ne_zero.mpr huv
@@ -244,7 +244,10 @@ theorem ambiguous_of_unit (x z D θ : Fin 3 → ℝ) (c : ℝ)
     ext i j
     simp [masked, hd i]
   let A := geometry x z
-  have hA : IsUnit A := he ▸ hB
+  have hA : IsUnit A := by
+    change IsUnit (geometry x z)
+    rw [← he]
+    exact hB
   have hdet := (Matrix.isUnit_iff_isUnit_det A).mp hA
   let y := reads x z D θ c
   let g : ℝ → Fin 3 → ℝ := fun t i ↦ D i / (y i - t)
