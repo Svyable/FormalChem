@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: 0BSD
+name: Sharp serial parallel CSTR moment topology native gate
+on:
+  push:
+    branches: ["research/cstr-serial-parallel-gate"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Exact target and strict leaf
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "5efc2d18cd6972fb7682c546f3ca66bdb85f4f76"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cstr-serial-parallel-gate.yml"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "2ffd31331d6537e9400c9fcba73ebf379c160084"
+          test "$(git rev-parse HEAD:FormalChem.lean)" = "c14d8061ed91f63c17dd632b34e8c67483d5007b"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingModelEquivalence.lean)" = "f4eec41731c9eeac65a833f4d1b82579ecf61fd2"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceCalibration.lean)" = "25f488bcd528140dedc21401d3825775f3a32950"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIteration.lean)" = "a39e2ca63dd188a076de7162e6f74638e73ced8d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceContraction.lean)" = "e59848fa81142c5ab879553561171e3d6468f904"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIdentifiability.lean)" = "af9ca3190f36ce7a3cd5a51bd2865d8871db9ea4"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean)" = "df6122ac34baec8d5eca792b3b4c30501452a774"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingMomentModels.lean)" = "4615bd498f1031fb84d2b2177b55fe15f0476df6"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersion.lean)" = "7bf2cf739f61ecd0d7728d2d0680234292109fc1"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ResidenceTimeDistribution.lean)" = "78c7024acc1c6b28e5925b8e84abd7ba24be7242"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "a07c945f9001962e32b4f2e88fd5df2c9ea29a4d"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "ee434546cf83827643726a73542f64e80de3a512"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingMomentScaleCalibration.lean)" = "03f737c69acb7f31f34f7dc8ece9c965c29ce29b"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingThirdMoment.lean)" = "218b371841a65c8816a02f7c0672fb4f6545638d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ParallelCSTRMoments.lean)" = "6142a6abc93f85ed81e844a09f016477dae6ca23"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/CSTRSerialParallel.lean)" = "3def1103a500b80b2300468fed0141249983e841"
+          lake build FormalChem.ChemicalEngineering.CSTRSerialParallel
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/CSTRSerialParallel.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          cat >/tmp/Task193Audit.lean <<'EOF'
+          import FormalChem.ChemicalEngineering.CSTRSerialParallel
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serialMean
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serialVariance
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_product_moments
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_centered_identity
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_variance_lower
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_lower_equality
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_variance_strict_upper
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_one_stage
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serialShape
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_shape_pos
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_shape_moments
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_attainable_iff
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_stage_count_lower
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallelMean
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallelVariance
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_centered_identity
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_variance_lower
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_equality_iff
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_mean_pos
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_measure_moments
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.twoBranchMeans
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.twoBranchWeights
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.two_branch_moments
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_above_attainable
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_single_attains
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.below_unit_serial_realizable
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_attainable_iff
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_parallel_separated
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.zero_weight_control
+          #print axioms FormalChem.ChemicalEngineering.CSTRSerialParallel.signed_weight_control
+          EOF
+          lake env lean -DwarningAsError=true /tmp/Task193Audit.lean | tee /tmp/task193-audits.txt
+          python3 - <<'PY'
+          import re
+          txt = open('/tmp/task193-audits.txt').read()
+          names = ["FormalChem.ChemicalEngineering.CSTRSerialParallel.serialMean","FormalChem.ChemicalEngineering.CSTRSerialParallel.serialVariance","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_product_moments","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_centered_identity","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_variance_lower","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_lower_equality","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_variance_strict_upper","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_one_stage","FormalChem.ChemicalEngineering.CSTRSerialParallel.serialShape","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_shape_pos","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_shape_moments","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_attainable_iff","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_stage_count_lower","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallelMean","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallelVariance","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_centered_identity","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_variance_lower","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_equality_iff","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_mean_pos","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_measure_moments","FormalChem.ChemicalEngineering.CSTRSerialParallel.twoBranchMeans","FormalChem.ChemicalEngineering.CSTRSerialParallel.twoBranchWeights","FormalChem.ChemicalEngineering.CSTRSerialParallel.two_branch_moments","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_above_attainable","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_single_attains","FormalChem.ChemicalEngineering.CSTRSerialParallel.below_unit_serial_realizable","FormalChem.ChemicalEngineering.CSTRSerialParallel.parallel_attainable_iff","FormalChem.ChemicalEngineering.CSTRSerialParallel.serial_parallel_separated","FormalChem.ChemicalEngineering.CSTRSerialParallel.zero_weight_control","FormalChem.ChemicalEngineering.CSTRSerialParallel.signed_weight_control"]
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[(.*?)\]", txt, re.S)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',')}
+                  assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              else:
+                  assert f"'{name}' does not depend on any axioms" in txt, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh --verbose FormalChem.ChemicalEngineering.CSTRSerialParallel
+      - name: Scoped native lint driver (same as lake lint)
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FormalChem.ChemicalEngineering.CSTRSerialParallel' > /tmp/task193-modules.txt
+          lake exe batteries/runLinter FormalChem.ChemicalEngineering.CSTRSerialParallel --no-build --only-modules=/tmp/task193-modules.txt
