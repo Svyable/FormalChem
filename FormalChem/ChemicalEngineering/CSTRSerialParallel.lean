@@ -40,7 +40,12 @@ private theorem cstr_second {τ : ℝ} (hτ : 0 < τ) :
     (∫ t : ℝ, t ^ 2 ∂residenceMeasure (cstrDensity τ)) = 2 * τ ^ 2 := by
   have h := mixture_raw_moment ({()} : Finset Unit) (fun _ => (1 : ℝ)) (fun _ => τ)
     (fun _ _ => zero_le_one) (fun _ _ => hτ) 2
-  simpa [mixtureDensity, momentData, Nat.factorial] using h
+  have hD : mixtureDensity ({()} : Finset Unit) (fun _ => (1 : ℝ)) (fun _ => τ) =
+      cstrDensity τ := by
+    funext t
+    simp [mixtureDensity]
+  rw [hD] at h
+  simpa [momentData, Nat.factorial] using h
 
 private theorem cstr_memLp {τ : ℝ} (hτ : 0 < τ) :
     MemLp (id : ℝ → ℝ) 2 (residenceMeasure (cstrDensity τ)) := by
@@ -59,7 +64,7 @@ theorem serial_product_moments {ι : Type*} [Fintype ι] (τ : ι → ℝ) (hτ 
     (∫ ω : ι → ℝ, ∑ i, ω i ∂μ) = serialMean τ ∧
       variance (fun ω : ι → ℝ => ∑ i, ω i) μ = serialVariance τ := by
   let μ (i : ι) := residenceMeasure (cstrDensity (τ i))
-  letI : ∀ i, IsProbabilityMeasure (μ i) := fun i => (cstr_normalization (hτ i)).2
+  let _ : ∀ i, IsProbabilityMeasure (μ i) := fun i => (cstr_normalization (hτ i)).2
   have hlp (i : ι) : MemLp (id : ℝ → ℝ) 2 (μ i) := cstr_memLp (hτ i)
   have hint (i : ι) : Integrable (fun ω : ι → ℝ => ω i) (Measure.pi μ) :=
     ((hlp i).comp_measurePreserving (measurePreserving_eval μ i)).integrable (by norm_num)
@@ -100,6 +105,7 @@ theorem serial_centered_identity {n : ℕ} (τ : Fin (n + 1) → ℝ) :
     _ = (∑ i, τ i ^ 2) - (∑ i, (2 * (m / d)) * τ i) +
         ∑ _ : Fin (n + 1), (m / d) ^ 2 := by
       rw [serialVariance, ← Finset.mul_sum, hcard]
+      simp only [m, serialMean]
     _ = _ := by
       rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
@@ -121,9 +127,10 @@ theorem serial_lower_equality {n : ℕ} (τ : Fin (n + 1) → ℝ) :
   · intro he
     have hs : (∑ i, (τ i - serialMean τ / (n + 1 : ℕ)) ^ 2) = 0 := by
       linarith only [serial_centered_identity τ, he]
-    have h := (Finset.sum_sq_eq_zero_iff.mp hs)
+    have h := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ =>
+      sq_nonneg (τ j - serialMean τ / (n + 1 : ℕ)))).mp hs
     intro i
-    exact sub_eq_zero.mp (h i (mem_univ _))
+    exact sub_eq_zero.mp (eq_zero_of_pow_eq_zero (h i (mem_univ _)))
   · intro h
     have hs : (∑ i, (τ i - serialMean τ / (n + 1 : ℕ)) ^ 2) = 0 := by simp [h]
     linarith only [serial_centered_identity τ, hs]
@@ -154,7 +161,7 @@ theorem serial_variance_strict_upper {n : ℕ} (hn : 0 < n)
 /-- Exact one-stage boundary. -/
 theorem serial_one_stage (τ : Fin 1 → ℝ) :
     serialVariance τ = serialMean τ ^ 2 := by
-  simp [serialVariance, serialMean, Fin.sum_univ_one]
+  simp [serialVariance, serialMean]
 
 /-- A one-large-stage, other-equal-stage family covering the complete variance interval. -/
 def serialShape (n : ℕ) (m x : ℝ) (i : Fin (n + 1)) : ℝ :=
@@ -253,6 +260,7 @@ theorem parallel_centered_identity {ι : Type*} (S : Finset ι) (w τ : ι → �
       _ = _ := by
         rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
           ← Finset.mul_sum, hs, mul_one]
+        simp only [m, parallelMean]
   change 2 * (∑ i ∈ S, w i * τ i ^ 2) - m ^ 2 - m ^ 2 = _
   rw [hsum]
   ring
@@ -310,7 +318,7 @@ theorem parallel_measure_moments {ι : Type*} (S : Finset ι) (w τ : ι → ℝ
   have hz := mixture_zeroth_moment S w τ hw hτ hs
   have hprob : IsProbabilityMeasure μ := isProbabilityMeasure_iff_real.mpr
     (by simpa [μ, integral_const] using hz)
-  letI := hprob
+  let _ : IsProbabilityMeasure μ := hprob
   have hmean : (∫ t : ℝ, t ∂μ) = parallelMean S w τ := by
     simpa [μ, momentData, parallelMean] using mixture_raw_moment S w τ hw hτ 1
   have hsecond : (∫ t : ℝ, t ^ 2 ∂μ) = 2 * (∑ i ∈ S, w i * τ i ^ 2) := by
