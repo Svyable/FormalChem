@@ -35,6 +35,7 @@ private theorem cubic_deriv (a b c d x : ℝ) :
   apply ((((((hasDerivAt_id x).pow 3).const_mul a).add
     (((hasDerivAt_id x).pow 2).const_mul b)).add
       ((hasDerivAt_id x).const_mul c)).add_const d).congr_deriv
+  simp only [id_eq]
   ring
 
 private theorem exp_cubic_tail {p : ℝ} (hp : 0 < p) (a b c d : ℝ) :
@@ -179,7 +180,7 @@ theorem resident_shape {p : ℝ} (hp : 0 < p) :
     let r : ℝ := 1 / (p + 2)
     cvSquared .openResident p = 2 * r + 4 * r ^ 2 ∧
       residentNormalizedThird p = 12 * r ^ 2 + 40 * r ^ 3 := by
-  have hd : 0 < p + 2 := by positivity
+  have _hd : 0 < p + 2 := by positivity
   dsimp
   constructor
   · rw [cvSquared_resident hp]
@@ -194,7 +195,7 @@ theorem flux_shape {p : ℝ} (hp : 0 < p) :
     let f : ℝ := 1 / (p + 1)
     cvSquared .openFlux p = 2 * f + 3 * f ^ 2 ∧
       fluxNormalizedThird p = 12 * f ^ 2 + 32 * f ^ 3 := by
-  have hd : 0 < p + 1 := by positivity
+  have _hd : 0 < p + 1 := by positivity
   dsimp
   constructor
   · rw [cvSquared_flux hp]
@@ -229,7 +230,7 @@ theorem third_shape_separation {r f : ℝ} (hr : 0 < r) (hf : 0 < f)
     have hn := mul_nonpos_of_nonneg_of_nonpos hr.le h
     linarith only [hrel, hn, hk]
   have hpoly : 0 < 7 * k ^ 3 - 9 * k ^ 2 + 12 * k - 8 := by
-    have ht : 0 < k - 1 := sub_pos.mpr hk
+    have _ht : 0 < k - 1 := sub_pos.mpr hk
     calc
       0 < 2 + 15 * (k - 1) + 12 * (k - 1) ^ 2 + 7 * (k - 1) ^ 3 := by positivity
       _ = 7 * k ^ 3 - 9 * k ^ 2 + 12 * k - 8 := by ring
