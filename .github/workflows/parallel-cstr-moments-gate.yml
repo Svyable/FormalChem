@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: 0BSD
+name: Sharp parallel CSTR moment identification native gate
+on:
+  push:
+    branches: ["research/parallel-cstr-moments-gate"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Exact target and strict leaf
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "9c6b65d2ed049e57b4045f99d8a2b4015a8843c2"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/parallel-cstr-moments-gate.yml"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "2ffd31331d6537e9400c9fcba73ebf379c160084"
+          test "$(git rev-parse HEAD:FormalChem.lean)" = "687b0b2065d8dc205692e9c1c6f0f1c229abf17a"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingModelEquivalence.lean)" = "f4eec41731c9eeac65a833f4d1b82579ecf61fd2"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceCalibration.lean)" = "25f488bcd528140dedc21401d3825775f3a32950"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIteration.lean)" = "a39e2ca63dd188a076de7162e6f74638e73ced8d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceContraction.lean)" = "e59848fa81142c5ab879553561171e3d6468f904"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIdentifiability.lean)" = "af9ca3190f36ce7a3cd5a51bd2865d8871db9ea4"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean)" = "df6122ac34baec8d5eca792b3b4c30501452a774"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingMomentModels.lean)" = "4615bd498f1031fb84d2b2177b55fe15f0476df6"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersion.lean)" = "7bf2cf739f61ecd0d7728d2d0680234292109fc1"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ResidenceTimeDistribution.lean)" = "78c7024acc1c6b28e5925b8e84abd7ba24be7242"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "a07c945f9001962e32b4f2e88fd5df2c9ea29a4d"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "ee434546cf83827643726a73542f64e80de3a512"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingMomentScaleCalibration.lean)" = "03f737c69acb7f31f34f7dc8ece9c965c29ce29b"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingThirdMoment.lean)" = "218b371841a65c8816a02f7c0672fb4f6545638d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ParallelCSTRMoments.lean)" = "7445c219b7062dcdfb75723a7afa490d13dd498b"
+          lake build FormalChem.ChemicalEngineering.ParallelCSTRMoments
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/ParallelCSTRMoments.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          cat >/tmp/Task193Audit.lean <<'EOF'
+          import FormalChem.ChemicalEngineering.ParallelCSTRMoments
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.momentData
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.mixtureDensity
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.cstr_raw_density_moment
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.mixture_raw_moment
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.mixture_zeroth_moment
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.weights_eq_of_moments
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.supportWeight
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.identify_at_most_d
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.identify_from_raw_moments
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.evenIndices
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.oddIndices
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.parityMean
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.parityWeight
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.alternatingPowerSum
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.alternatingPowerSum_zero
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.alternatingPowerSum_diagonal
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.parity_lower_moments
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.parity_normalized_gap
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.parity_mixtures_admissible
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.parity_raw_moments_sharp
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRMoments.two_tank_raw_witness
+          EOF
+          lake env lean -DwarningAsError=true /tmp/Task193Audit.lean | tee /tmp/task193-audits.txt
+          python3 - <<'PY'
+          import re
+          txt = open('/tmp/task193-audits.txt').read()
+          names = ["FormalChem.ChemicalEngineering.ParallelCSTRMoments.momentData","FormalChem.ChemicalEngineering.ParallelCSTRMoments.mixtureDensity","FormalChem.ChemicalEngineering.ParallelCSTRMoments.cstr_raw_density_moment","FormalChem.ChemicalEngineering.ParallelCSTRMoments.mixture_raw_moment","FormalChem.ChemicalEngineering.ParallelCSTRMoments.mixture_zeroth_moment","FormalChem.ChemicalEngineering.ParallelCSTRMoments.weights_eq_of_moments","FormalChem.ChemicalEngineering.ParallelCSTRMoments.supportWeight","FormalChem.ChemicalEngineering.ParallelCSTRMoments.identify_at_most_d","FormalChem.ChemicalEngineering.ParallelCSTRMoments.identify_from_raw_moments","FormalChem.ChemicalEngineering.ParallelCSTRMoments.evenIndices","FormalChem.ChemicalEngineering.ParallelCSTRMoments.oddIndices","FormalChem.ChemicalEngineering.ParallelCSTRMoments.parityMean","FormalChem.ChemicalEngineering.ParallelCSTRMoments.parityWeight","FormalChem.ChemicalEngineering.ParallelCSTRMoments.alternatingPowerSum","FormalChem.ChemicalEngineering.ParallelCSTRMoments.alternatingPowerSum_zero","FormalChem.ChemicalEngineering.ParallelCSTRMoments.alternatingPowerSum_diagonal","FormalChem.ChemicalEngineering.ParallelCSTRMoments.parity_lower_moments","FormalChem.ChemicalEngineering.ParallelCSTRMoments.parity_normalized_gap","FormalChem.ChemicalEngineering.ParallelCSTRMoments.parity_mixtures_admissible","FormalChem.ChemicalEngineering.ParallelCSTRMoments.parity_raw_moments_sharp","FormalChem.ChemicalEngineering.ParallelCSTRMoments.two_tank_raw_witness"]
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[(.*?)\]", txt, re.S)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',')}
+                  assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              else:
+                  assert f"'{name}' does not depend on any axioms" in txt, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh --verbose FormalChem.ChemicalEngineering.ParallelCSTRMoments
+      - name: Scoped native lint driver (same as lake lint)
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FormalChem.ChemicalEngineering.ParallelCSTRMoments' > /tmp/task193-modules.txt
+          lake exe batteries/runLinter FormalChem.ChemicalEngineering.ParallelCSTRMoments --no-build --only-modules=/tmp/task193-modules.txt
