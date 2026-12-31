@@ -35,6 +35,7 @@ public import FormalChem.ChemicalEngineering.FilmTheory
 public import FormalChem.ChemicalEngineering.McCabeThiele
 public import FormalChem.ChemicalEngineering.MembraneSeparation
 public import FormalChem.ChemicalEngineering.MixingModelEquivalence
+public import FormalChem.ChemicalEngineering.MixingMomentModels
 public import FormalChem.ChemicalEngineering.MixingVarianceCalibration
 public import FormalChem.ChemicalEngineering.MixingVarianceContraction
 public import FormalChem.ChemicalEngineering.MixingVarianceIdentifiability
