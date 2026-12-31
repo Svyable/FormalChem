@@ -32,6 +32,7 @@ public import FormalChem.ChemicalEngineering.DryingKinetics
 public import FormalChem.ChemicalEngineering.ErgunPackedBed
 public import FormalChem.ChemicalEngineering.FilmInterfacialResistance
 public import FormalChem.ChemicalEngineering.FilmTheory
+public import FormalChem.ChemicalEngineering.FilmThicknessDesign
 public import FormalChem.ChemicalEngineering.McCabeThiele
 public import FormalChem.ChemicalEngineering.MembraneSeparation
 public import FormalChem.ChemicalEngineering.PinchAnalysis
