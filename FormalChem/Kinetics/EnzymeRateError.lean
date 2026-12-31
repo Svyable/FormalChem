@@ -111,7 +111,7 @@ of `R * (C + q) / q` and `((R ^ 2 - 1) * (C + q) + (q - p)) / (R * (q - p))`. -/
 theorem isLeast_logVmaxError (hr : 0 ≤ r) (hr' : r < 1) (hC : 0 < C) (hp : 0 < p) (hpq : p < q) :
     IsLeast (assayDesignError (fun v => r * v) (Iic C) (Icc p q) fun P => Real.log (vmax P))
       (Real.log (min ((1 + r) / (1 - r) * (C + q) / q)
-        ((((1 + r) / (1 - r)) ^ 2 - 1) * (C + q) + (q - p)) /
+        (((((1 + r) / (1 - r)) ^ 2 - 1) * (C + q) + (q - p)) /
           ((1 + r) / (1 - r) * (q - p)))) / 2) := by
   have h := isLeast_logScaleError (α := 1 - r) (β := 1 + r) (by linarith) (by linarith) hC hp hpq
   rw [scaleFactor_eq_min ((one_le_div (by linarith)).2 (by linarith)) hC hp hpq] at h
@@ -124,7 +124,7 @@ theorem isLeast_logVmaxError_ends (hr : 0 ≤ r) (hr' : r < 1) (hC : 0 < C) (hp 
     IsLeast (recoveryError (AssayReading (fun _ v => r * v) (Iic C) ![p, q])
         fun P => Real.log (vmax P))
       (Real.log (min ((1 + r) / (1 - r) * (C + q) / q)
-        ((((1 + r) / (1 - r)) ^ 2 - 1) * (C + q) + (q - p)) /
+        (((((1 + r) / (1 - r)) ^ 2 - 1) * (C + q) + (q - p)) /
           ((1 + r) / (1 - r) * (q - p)))) / 2) := by
   have h := isLeast_logScaleError_two (α := 1 - r) (β := 1 + r) (by linarith) (by linarith) hC hp
     hpq
