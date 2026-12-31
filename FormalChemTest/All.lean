@@ -9,6 +9,7 @@ public import FormalChemTest.ActivationTemperatureError
 public import FormalChemTest.ChemlibIntegration
 public import FormalChemTest.DynamicsAndStructure
 public import FormalChemTest.FilmThicknessError
+public import FormalChemTest.IsochronAgeError
 public import FormalChemTest.MigrationV090Transport
 public import FormalChemTest.MigrationV100Transport
 public import FormalChemTest.MigrationV110Transport
