@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: 0BSD
+name: Mixing variance contraction native gate
+on:
+  push:
+    branches: ["research/mixing-variance-contraction-gate"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Exact target and strict leaf
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "2eb049dead77b47947a234cf844b2d990a84c598"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/mixing-variance-contraction-gate.yml"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "2ffd31331d6537e9400c9fcba73ebf379c160084"
+          test "$(git rev-parse HEAD:FormalChem.lean)" = "b57adc695b92aa2530f1ce780ad1b17fd34e44e7"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingModelEquivalence.lean)" = "f4eec41731c9eeac65a833f4d1b82579ecf61fd2"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceCalibration.lean)" = "25f488bcd528140dedc21401d3825775f3a32950"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIteration.lean)" = "a39e2ca63dd188a076de7162e6f74638e73ced8d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceContraction.lean)" = "2b24a233a32b1ab28daeb28d76ac6c4abf4a8ed7"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersion.lean)" = "7bf2cf739f61ecd0d7728d2d0680234292109fc1"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ResidenceTimeDistribution.lean)" = "78c7024acc1c6b28e5925b8e84abd7ba24be7242"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "a07c945f9001962e32b4f2e88fd5df2c9ea29a4d"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "ee434546cf83827643726a73542f64e80de3a512"
+          lake build FormalChem.ChemicalEngineering.MixingVarianceContraction
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/MixingVarianceContraction.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          cat >/tmp/Task193Audit.lean <<'EOF'
+          import FormalChem.ChemicalEngineering.MixingVarianceContraction
+          #print axioms FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseSlope
+          #print axioms FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseSlope_mem_Ioo
+          #print axioms FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseStep_deriv_mem_Ioo
+          #print axioms FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseSlope_at_zero
+          #print axioms FormalChem.ChemicalEngineering.MixingVarianceContraction.sharp_contraction_constant
+          #print axioms FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseStep_sub_le
+          #print axioms FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseBracket_width_le
+          EOF
+          lake env lean -DwarningAsError=true /tmp/Task193Audit.lean | tee /tmp/task193-audits.txt
+          python3 - <<'PY'
+          import re
+          txt = open('/tmp/task193-audits.txt').read()
+          names = ["FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseSlope","FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseSlope_mem_Ioo","FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseStep_deriv_mem_Ioo","FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseSlope_at_zero","FormalChem.ChemicalEngineering.MixingVarianceContraction.sharp_contraction_constant","FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseStep_sub_le","FormalChem.ChemicalEngineering.MixingVarianceContraction.inverseBracket_width_le"]
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[(.*?)\]", txt, re.S)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',')}
+                  assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              else:
+                  assert f"'{name}' does not depend on any axioms" in txt, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh --verbose FormalChem.ChemicalEngineering.MixingVarianceContraction
+      - name: Scoped native lint driver (same as lake lint)
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FormalChem.ChemicalEngineering.MixingVarianceContraction' > /tmp/task193-modules.txt
+          lake exe batteries/runLinter FormalChem.ChemicalEngineering.MixingVarianceContraction --no-build --only-modules=/tmp/task193-modules.txt
