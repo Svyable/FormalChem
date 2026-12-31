@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: 0BSD
+name: Sharp parallel CSTR noise and transport obstruction native gate
+on:
+  push:
+    branches: ["research/parallel-cstr-noise-repair-gate"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Exact target and strict leaf
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "95863099bf41bd81d71b926e637d66a82daa477a"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/parallel-cstr-noise-gate.yml"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "2ffd31331d6537e9400c9fcba73ebf379c160084"
+          test "$(git rev-parse HEAD:FormalChem.lean)" = "9a59cc9cf1b766a682dc2c57f875418a77064c83"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingModelEquivalence.lean)" = "f4eec41731c9eeac65a833f4d1b82579ecf61fd2"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceCalibration.lean)" = "25f488bcd528140dedc21401d3825775f3a32950"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIteration.lean)" = "a39e2ca63dd188a076de7162e6f74638e73ced8d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceContraction.lean)" = "e59848fa81142c5ab879553561171e3d6468f904"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIdentifiability.lean)" = "af9ca3190f36ce7a3cd5a51bd2865d8871db9ea4"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean)" = "df6122ac34baec8d5eca792b3b4c30501452a774"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingMomentModels.lean)" = "4615bd498f1031fb84d2b2177b55fe15f0476df6"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersion.lean)" = "7bf2cf739f61ecd0d7728d2d0680234292109fc1"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ResidenceTimeDistribution.lean)" = "78c7024acc1c6b28e5925b8e84abd7ba24be7242"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "a07c945f9001962e32b4f2e88fd5df2c9ea29a4d"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "ee434546cf83827643726a73542f64e80de3a512"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingMomentScaleCalibration.lean)" = "03f737c69acb7f31f34f7dc8ece9c965c29ce29b"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingThirdMoment.lean)" = "218b371841a65c8816a02f7c0672fb4f6545638d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ParallelCSTRMoments.lean)" = "6142a6abc93f85ed81e844a09f016477dae6ca23"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ParallelCSTRNoise.lean)" = "6a8a6e6613038023291e1aded685177bfef69c54"
+          lake build FormalChem.ChemicalEngineering.ParallelCSTRNoise
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/ParallelCSTRNoise.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          cat >/tmp/Task193Audit.lean <<'EOF'
+          import FormalChem.ChemicalEngineering.ParallelCSTRNoise
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.affineMean
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.affineRawMoment
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.affineMean_pos
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.affineMean_injective
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.affine_raw_moment_eq
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.rawGap
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.affine_lower_moments
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.affine_raw_gap
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.commonMomentReport
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.common_report_iff
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.IsParityCoupling
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.transportCost
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.transport_lower
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.edgeMass
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.adjacentCoupling
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.adjacent_is_coupling
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.adjacent_cost
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.no_uniform_lipschitz
+          #print axioms FormalChem.ChemicalEngineering.ParallelCSTRNoise.two_tank_noise_control
+          EOF
+          lake env lean -DwarningAsError=true /tmp/Task193Audit.lean | tee /tmp/task193-audits.txt
+          python3 - <<'PY'
+          import re
+          txt = open('/tmp/task193-audits.txt').read()
+          names = ["FormalChem.ChemicalEngineering.ParallelCSTRNoise.affineMean","FormalChem.ChemicalEngineering.ParallelCSTRNoise.affineRawMoment","FormalChem.ChemicalEngineering.ParallelCSTRNoise.affineMean_pos","FormalChem.ChemicalEngineering.ParallelCSTRNoise.affineMean_injective","FormalChem.ChemicalEngineering.ParallelCSTRNoise.affine_raw_moment_eq","FormalChem.ChemicalEngineering.ParallelCSTRNoise.rawGap","FormalChem.ChemicalEngineering.ParallelCSTRNoise.affine_lower_moments","FormalChem.ChemicalEngineering.ParallelCSTRNoise.affine_raw_gap","FormalChem.ChemicalEngineering.ParallelCSTRNoise.commonMomentReport","FormalChem.ChemicalEngineering.ParallelCSTRNoise.common_report_iff","FormalChem.ChemicalEngineering.ParallelCSTRNoise.IsParityCoupling","FormalChem.ChemicalEngineering.ParallelCSTRNoise.transportCost","FormalChem.ChemicalEngineering.ParallelCSTRNoise.transport_lower","FormalChem.ChemicalEngineering.ParallelCSTRNoise.edgeMass","FormalChem.ChemicalEngineering.ParallelCSTRNoise.adjacentCoupling","FormalChem.ChemicalEngineering.ParallelCSTRNoise.adjacent_is_coupling","FormalChem.ChemicalEngineering.ParallelCSTRNoise.adjacent_cost","FormalChem.ChemicalEngineering.ParallelCSTRNoise.no_uniform_lipschitz","FormalChem.ChemicalEngineering.ParallelCSTRNoise.two_tank_noise_control"]
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[(.*?)\]", txt, re.S)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',')}
+                  assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              else:
+                  assert f"'{name}' does not depend on any axioms" in txt, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh --verbose FormalChem.ChemicalEngineering.ParallelCSTRNoise
+      - name: Scoped native lint driver (same as lake lint)
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FormalChem.ChemicalEngineering.ParallelCSTRNoise' > /tmp/task193-modules.txt
+          lake exe batteries/runLinter FormalChem.ChemicalEngineering.ParallelCSTRNoise --no-build --only-modules=/tmp/task193-modules.txt
