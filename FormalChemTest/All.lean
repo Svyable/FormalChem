@@ -10,4 +10,5 @@ public import FormalChemTest.DynamicsAndStructure
 public import FormalChemTest.MigrationV090Transport
 public import FormalChemTest.MigrationV100Transport
 public import FormalChemTest.MigrationV110Transport
+public import FormalChemTest.StandardAdditionError
 public import FormalChemTest.ThermodynamicsAndQuantum

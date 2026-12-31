@@ -1,0 +1,27 @@
+name: Standard addition scratch compile
+on:
+  push:
+    branches: ["scratch/standard-addition-compile"]
+permissions:
+  contents: read
+concurrency:
+  group: standard-addition-scratch
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Compile
+        run: |
+          set -uo pipefail
+          lake build FormalChem.AnalyticalChemistry.StandardAdditionError FormalChemTest.StandardAdditionError
