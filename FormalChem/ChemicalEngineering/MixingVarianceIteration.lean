@@ -74,9 +74,9 @@ theorem stageGap_derivative {p : ℝ} (hp : 0 < p) :
         (2 * (p - 1 + exp (-p)) ^ 2)) p := by
   have hd := variance_denominator_pos hp
   have ha : HasDerivAt (fun x : ℝ => 1 - exp (-x)) (exp (-p)) p := by
-    simpa using (hasDerivAt_const p (1 : ℝ)).sub (hasDerivAt_id p).neg.exp
+    simpa using (hasDerivAt_const p (1 : ℝ)).fun_sub (hasDerivAt_id p).neg.exp
   have hD : HasDerivAt (fun x : ℝ => x - 1 + exp (-x)) (1 - exp (-p)) p := by
-    simpa using ((hasDerivAt_id p).sub_const 1).add (hasDerivAt_id p).neg.exp
+    simpa [sub_eq_add_neg] using ((hasDerivAt_id p).sub_const 1).fun_add (hasDerivAt_id p).neg.exp
   have h := ((hasDerivAt_id p).mul ha).div (hD.const_mul 2)
     (mul_ne_zero (by norm_num : (2 : ℝ) ≠ 0) hd.ne')
   apply (h.congr_deriv ?_).congr_of_eventuallyEq
