@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: 0BSD
+name: Closed third moment and three-moment model collisions native gate
+on:
+  push:
+    branches: ["research/mixing-closed-third-moment-repair-gate"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Exact target and strict leaf
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "d24ba77ef8a7b80d7d19ec76522cfe6e0c8f8e7c"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/mixing-closed-third-moment-gate.yml"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "2ffd31331d6537e9400c9fcba73ebf379c160084"
+          test "$(git rev-parse HEAD:FormalChem.lean)" = "7a741014fd3162055cbb73d9d70cfe9728862563"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingModelEquivalence.lean)" = "f4eec41731c9eeac65a833f4d1b82579ecf61fd2"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceCalibration.lean)" = "25f488bcd528140dedc21401d3825775f3a32950"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIteration.lean)" = "a39e2ca63dd188a076de7162e6f74638e73ced8d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceContraction.lean)" = "e59848fa81142c5ab879553561171e3d6468f904"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIdentifiability.lean)" = "af9ca3190f36ce7a3cd5a51bd2865d8871db9ea4"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean)" = "df6122ac34baec8d5eca792b3b4c30501452a774"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingMomentModels.lean)" = "4615bd498f1031fb84d2b2177b55fe15f0476df6"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersion.lean)" = "7bf2cf739f61ecd0d7728d2d0680234292109fc1"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ResidenceTimeDistribution.lean)" = "78c7024acc1c6b28e5925b8e84abd7ba24be7242"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "a07c945f9001962e32b4f2e88fd5df2c9ea29a4d"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "ee434546cf83827643726a73542f64e80de3a512"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingMomentScaleCalibration.lean)" = "03f737c69acb7f31f34f7dc8ece9c965c29ce29b"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingThirdMoment.lean)" = "218b371841a65c8816a02f7c0672fb4f6545638d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingClosedThirdMoment.lean)" = "e23391139854cc2c92b31bd86b7ee2dbb897afd0"
+          lake build FormalChem.ChemicalEngineering.MixingClosedThirdMoment
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/MixingClosedThirdMoment.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          cat >/tmp/Task193Audit.lean <<'EOF'
+          import FormalChem.ChemicalEngineering.MixingClosedThirdMoment
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closedProfile
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.firstConcentration
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.firstFlux
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.secondConcentration
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.secondFlux
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.thirdConcentration
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.thirdFlux
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.first_solves
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.second_solves
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.third_solves
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closedBalance_unique
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closedHierarchy_unique
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closedThird
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_raw_third_from_balances
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_central_third_from_balances
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.residentShape
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.fluxShape
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.residentShape_spec
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.fluxShape_spec
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.residentThirdAtCV
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.fluxThirdAtCV
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_third_low_peclet
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_third_high_peclet
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_open_crossings
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.resident_at_cv_realization
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.flux_at_cv_realization
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_resident_three_moment_collision
+          #print axioms FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_flux_three_moment_collision
+          EOF
+          lake env lean -DwarningAsError=true /tmp/Task193Audit.lean | tee /tmp/task193-audits.txt
+          python3 - <<'PY'
+          import re
+          txt = open('/tmp/task193-audits.txt').read()
+          names = ["FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closedProfile","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.firstConcentration","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.firstFlux","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.secondConcentration","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.secondFlux","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.thirdConcentration","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.thirdFlux","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.first_solves","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.second_solves","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.third_solves","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closedBalance_unique","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closedHierarchy_unique","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closedThird","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_raw_third_from_balances","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_central_third_from_balances","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.residentShape","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.fluxShape","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.residentShape_spec","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.fluxShape_spec","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.residentThirdAtCV","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.fluxThirdAtCV","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_third_low_peclet","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_third_high_peclet","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_open_crossings","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.resident_at_cv_realization","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.flux_at_cv_realization","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_resident_three_moment_collision","FormalChem.ChemicalEngineering.MixingClosedThirdMoment.closed_flux_three_moment_collision"]
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[(.*?)\]", txt, re.S)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',')}
+                  assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              else:
+                  assert f"'{name}' does not depend on any axioms" in txt, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh --verbose FormalChem.ChemicalEngineering.MixingClosedThirdMoment
+      - name: Scoped native lint driver (same as lake lint)
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FormalChem.ChemicalEngineering.MixingClosedThirdMoment' > /tmp/task193-modules.txt
+          lake exe batteries/runLinter FormalChem.ChemicalEngineering.MixingClosedThirdMoment --no-build --only-modules=/tmp/task193-modules.txt
