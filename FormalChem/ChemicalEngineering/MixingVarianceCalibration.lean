@@ -57,7 +57,8 @@ private theorem variance_remainder_pos {p : ℝ} (hp : 0 < p) :
       (-2 * (p - 2 + (p + 2) * exp (-p)) / p ^ 3) p := by
     apply (h.congr_deriv ?_).congr_of_eventuallyEq
     · filter_upwards [lt_mem_nhds hp] with x hx using closedVariance_eq hx
-    · field_simp
+    · dsimp
+      field_simp
       ring
   have hn : -2 * (p - 2 + (p + 2) * exp (-p)) / p ^ 3 < 0 := by
     rw [← hd'.deriv, hd.deriv]
@@ -102,7 +103,7 @@ theorem exactStageCount_sub_nEq_atTop :
   have hV : p * p * closedVariance p = 2 * p - 2 * (1 - exp (-p)) := by
     rw [closedVariance_eq hp]
     field_simp
-    ring
+  change (1 - exp (-p)) / (p * closedVariance p) = 1 / closedVariance p - p / 2
   field_simp [hp.ne', hv.ne']
   nlinarith only [hV]
 
@@ -117,7 +118,7 @@ theorem exactStageCount_sub_nEq_at_zero :
 /-- No larger uniform lower additive bound is possible. -/
 theorem lower_additive_constant_le {c : ℝ}
     (h : ∀ p : ℝ, 0 < p → p / 2 + c ≤ exactStageCount p) : c ≤ 1 / 2 := by
-  apply le_of_tendsto exactStageCount_sub_nEq_atTop
+  apply ge_of_tendsto exactStageCount_sub_nEq_atTop
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with p hp
   unfold nEq
   linarith [h p hp]
@@ -125,7 +126,7 @@ theorem lower_additive_constant_le {c : ℝ}
 /-- No smaller uniform upper additive bound is possible. -/
 theorem upper_additive_constant_ge {c : ℝ}
     (h : ∀ p : ℝ, 0 < p → exactStageCount p ≤ p / 2 + c) : 1 ≤ c := by
-  apply ge_of_tendsto exactStageCount_sub_nEq_at_zero
+  apply le_of_tendsto exactStageCount_sub_nEq_at_zero
   filter_upwards [self_mem_nhdsWithin] with p hp
   unfold nEq
   linarith [h p hp]
