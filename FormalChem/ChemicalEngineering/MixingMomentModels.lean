@@ -101,14 +101,12 @@ theorem cvSquared_resident {p : ℝ} (hp : 0 < p) :
   unfold cvSquared normalizedMean normalizedVariance openVariance
   have h : p + 2 ≠ 0 := by positivity
   field_simp
-  ring
 
 theorem cvSquared_flux {p : ℝ} (hp : 0 < p) :
     cvSquared .openFlux p = (2 * p + 5) / (p + 1) ^ 2 := by
   unfold cvSquared normalizedMean normalizedVariance
   have h : p + 1 ≠ 0 := by positivity
   field_simp
-  ring
 
 private theorem openCV_mem_range {a b p : ℝ} (ha : 0 < a) (hab : a ≤ b) (hp : 0 < p) :
     openCV a b p ∈ Ioo 0 (b / a ^ 2) := by
@@ -135,7 +133,7 @@ private theorem openCV_strictAnti {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     add_pos_of_pos_of_nonneg (by positivity)
       (mul_nonneg (by positivity) (sub_nonneg.mpr hab))
   have h := mul_pos (sub_pos.mpr hpq) hpos
-  linarith
+  linarith only [he, h]
 
 private theorem openCV_root {a b c : ℝ} (ha : 0 < a) (hab : 2 * a ≤ b)
     (hc : 0 < c) (hcap : c < b / a ^ 2) :
@@ -169,12 +167,10 @@ private theorem openCV_root {a b c : ℝ} (ha : 0 < a) (hab : 2 * a ≤ b)
   have hnum : 2 * p + b = (2 * (1 - a * c + s) + b * c) / c := by
     unfold p
     field_simp
-    ring
   have hsq : 2 * (1 - a * c + s) + b * c = (1 + s) ^ 2 := by
     nlinarith only [hs2]
   rw [hpa, hnum, hsq]
   field_simp
-  ring
 
 /-- Exact positive inverse for the open resident label. -/
 theorem resident_cv_root {c : ℝ} (hc : 0 < c) (hcap : c < 2) :
@@ -215,8 +211,9 @@ theorem cvSquared_range (k : MomentModel) {p : ℝ} (hp : 0 < p) :
   | closed => simpa [cvCeiling] using closedVariance_mem_Ioo hp
   | openResident =>
     rw [cvSquared_resident hp]
-    simpa [openCV, cvCeiling] using
-      (openCV_mem_range (a := 2) (b := 8) (by norm_num) (by norm_num) hp)
+    have hr := openCV_mem_range (a := 2) (b := 8) (by norm_num) (by norm_num) hp
+    norm_num [openCV] at hr
+    simpa [cvCeiling] using hr
   | openFlux =>
     rw [cvSquared_flux hp]
     simpa [openCV, cvCeiling] using
@@ -266,7 +263,6 @@ theorem matches_iff (k : MomentModel) {m s2 p τ : ℝ} (hm : 0 < m) (hp : 0 < p
     · unfold cvSquared
       rw [← hv', ← hm']
       field_simp
-      ring
     · exact (eq_div_iff hμ.ne').mpr hm'
   · rintro ⟨hc, rfl⟩
     unfold cvSquared at hc
@@ -324,13 +320,25 @@ theorem modelCandidates_card (c : ℝ) :
   by_cases h1 : c < 1
   · have h2 : c < 2 := by linarith
     have h5 : c < 5 := by linarith
-    simp [modelCandidates, model_univ, cvCeiling, h0, lt_of_not_ge h0, h1, h2, h5]
+    have hs : modelCandidates c = {.closed, .openResident, .openFlux} := by
+      ext k
+      cases k <;> simp_all [modelCandidates, cvCeiling]
+    simp [hs, h0, h1]
   by_cases h2 : c < 2
   · have h5 : c < 5 := by linarith
-    simp [modelCandidates, model_univ, cvCeiling, h0, lt_of_not_ge h0, h1, h2, h5]
+    have hs : modelCandidates c = {.openResident, .openFlux} := by
+      ext k
+      cases k <;> simp_all [modelCandidates, cvCeiling]
+    simp [hs, h0, h1, h2]
   by_cases h5 : c < 5
-  · simp [modelCandidates, model_univ, cvCeiling, h0, lt_of_not_ge h0, h1, h2, h5]
-  · simp [modelCandidates, model_univ, cvCeiling, h0, lt_of_not_ge h0, h1, h2, h5]
+  · have hs : modelCandidates c = {.openFlux} := by
+      ext k
+      cases k <;> simp_all [modelCandidates, cvCeiling]
+    simp [hs, h0, h1, h2, h5]
+  · have hs : modelCandidates c = ∅ := by
+      ext k
+      cases k <;> simp_all [modelCandidates, cvCeiling]
+    simp [hs, h0, h1, h2, h5]
 
 /-- A single strictly positive observation admits all three labels, although
 the pair of parameters is unique conditional on each label. -/
