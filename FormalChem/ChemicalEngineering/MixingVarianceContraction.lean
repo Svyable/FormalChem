@@ -183,12 +183,12 @@ theorem inverseSlope_at_zero : Tendsto inverseSlope (𝓝[>] 0) (𝓝 (1 / 3 : �
   have hD1 := expSum_pos_of_next 2 (-2) 0 0 2 0 0 (by norm_num)
     (by norm_num; exact hD2)
   have hN4 : Tendsto (expSum 0 0 16 (-1) (-8) (-14) 0) (𝓝[>] 0) (𝓝 2) := by
-    convert expSum_tendsto_zero 0 0 16 (-1) (-8) (-14) 0 using 1 <;> norm_num
+    convert expSum_tendsto_zero 0 0 16 (-1) (-8) (-14) 0 using 1; norm_num
   have hG4 : Tendsto (expSum 16 32 0 0 2 6 0) (𝓝[>] 0) (𝓝 6) := by
-    convert expSum_tendsto_zero 16 32 0 0 2 6 0 using 1 <;> norm_num
+    convert expSum_tendsto_zero 16 32 0 0 2 6 0 using 1; norm_num
   have h4 : Tendsto (fun x => expSum 0 0 16 (-1) (-8) (-14) 0 x /
       expSum 16 32 0 0 2 6 0 x) (𝓝[>] 0) (𝓝 (1 / 3 : ℝ)) := by
-    convert hN4.div hG4 (by norm_num : (6 : ℝ) ≠ 0) using 1 <;> norm_num
+    convert hN4.div hG4 (by norm_num : (6 : ℝ) ≠ 0) using 1; norm_num
   have h3 := expSum_ratio_step 0 0 8 (-1) (-6) (-8) 0 8 8 (-4) 0 2 4 0
     (by norm_num) (by norm_num) (by norm_num; exact hD4) (by norm_num; exact h4)
   have h2 := expSum_ratio_step 0 0 4 (-1) (-4) (-4) 0 4 0 (-2) 0 2 2 0
@@ -229,7 +229,8 @@ theorem inverseStep_sub_le (v : ℝ) {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy 
     inverseStep v y - inverseStep v x ≤ (1 / 3 : ℝ) * (y - x) := by
   apply (convex_Ioi (0 : ℝ)).image_sub_le_mul_sub_of_deriv_le
     (fun p hp => (inverseStep_derivative v hp).1.continuousAt.continuousWithinAt)
-    (fun p hp => (inverseStep_derivative v (interior_subset hp)).1.differentiableAt.differentiableWithinAt)
+    (fun p hp =>
+      (inverseStep_derivative v (interior_subset hp)).1.differentiableAt.differentiableWithinAt)
     ?_ x hx y hy hxy
   intro p hp
   exact (inverseStep_deriv_mem_Ioo v (interior_subset hp)).2.le
