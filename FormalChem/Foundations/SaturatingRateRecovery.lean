@@ -364,9 +364,9 @@ theorem relativeRateError_eq_empty [Finite ι] {x : ι → ℝ} (hx : ∀ i, 0 <
   have h₅ := mul_nonneg hR.le (hx i).le
   constructor
   · simp only
-    linarith
+    linarith [hx i]
   · simp only
-    linarith
+    linarith [hx i]
 
 end Relative
 
