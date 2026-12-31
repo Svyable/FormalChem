@@ -51,12 +51,12 @@ theorem cstr_raw_density_moment {τ : ℝ} (hτ : 0 < τ) (k : ℕ) :
       apply setIntegral_congr_fun measurableSet_Ioi
       intro t _
       unfold cstrDensity
+      dsimp only
       rw [show -t / τ = -(τ⁻¹ * t) by ring]
       ring
     _ = _ := by
       rw [integral_const_mul, h', pow_succ]
       field_simp
-      ring
 
 /-- Actual raw moment of the finite parallel mixture, using the native residence measure.
 Nonnegative weights suffice for this identity; normalization is not hidden in its hypotheses. -/
@@ -79,7 +79,7 @@ theorem mixture_raw_moment {ι : Type*} (S : Finset ι) (w τ : ι → ℝ)
         (volume.restrict (Ioi 0)) := by
       apply Integrable.of_integral_ne_zero
       rw [cstr_raw_density_moment (hτ i hi)]
-      positivity
+      exact (mul_pos (by exact_mod_cast Nat.factorial_pos k) (pow_pos (hτ i hi) k)).ne'
     exact h0.const_mul _
   unfold residenceMeasure
   rw [integral_withDensity_eq_integral_toReal_smul hm.ennreal_ofReal
@@ -106,7 +106,7 @@ theorem mixture_raw_moment {ι : Type*} (S : Finset ι) (w τ : ι → ℝ)
 theorem mixture_zeroth_moment {ι : Type*} (S : Finset ι) (w τ : ι → ℝ)
     (hw : ∀ i ∈ S, 0 ≤ w i) (hτ : ∀ i ∈ S, 0 < τ i)
     (hs : ∑ i ∈ S, w i = 1) :
-    (∫ t : ℝ, (1 : ℝ) ∂residenceMeasure (mixtureDensity S w τ)) = 1 := by
+    (∫ _ : ℝ, (1 : ℝ) ∂residenceMeasure (mixtureDensity S w τ)) = 1 := by
   simpa [momentData, hs] using mixture_raw_moment S w τ hw hτ 0
 
 private theorem weighted_product_zero (S T : Finset ℝ) (z : ℝ → ℝ) (n : ℕ)
@@ -233,7 +233,7 @@ private theorem parity_indices_card (n : ℕ) :
     (evenIndices n).card = n + 1 ∧ (oddIndices n).card = n + 1 := by
   have he : evenIndices n = (range (n + 1)).image (fun i : ℕ => 2 * i) := by
     ext i
-    simp only [evenIndices, mem_filter, mem_range, mem_image]
+    simp only [evenIndices, Finset.mem_filter, Finset.mem_range, Finset.mem_image]
     constructor
     · intro h
       refine ⟨i / 2, ?_, ?_⟩ <;> omega
@@ -241,14 +241,23 @@ private theorem parity_indices_card (n : ℕ) :
       omega
   have ho : oddIndices n = (range (n + 1)).image (fun i : ℕ => 2 * i + 1) := by
     ext i
-    simp only [oddIndices, mem_filter, mem_range, mem_image]
+    simp only [oddIndices, Finset.mem_filter, Finset.mem_range, Finset.mem_image]
     constructor
     · intro h
       refine ⟨i / 2, ?_, ?_⟩ <;> omega
     · rintro ⟨j, hj, rfl⟩
       omega
-  rw [he, ho, Finset.card_image_of_injective _ (by intro x y h; omega),
-    Finset.card_image_of_injective _ (by intro x y h; omega), Finset.card_range]
+  have hei : Function.Injective (fun i : ℕ => 2 * i) := by
+    intro x y h
+    change 2 * x = 2 * y at h
+    omega
+  have hoi : Function.Injective (fun i : ℕ => 2 * i + 1) := by
+    intro x y h
+    change 2 * x + 1 = 2 * y + 1 at h
+    omega
+  rw [he, ho, Finset.card_image_of_injective _ hei,
+    Finset.card_image_of_injective _ hoi, Finset.card_range]
+  exact ⟨rfl, rfl⟩
 
 /-- Signed binomial sum of powers, with a positive coefficient on the odd columns. -/
 def alternatingPowerSum (m k : ℕ) : ℝ :=
@@ -269,9 +278,9 @@ private theorem parity_sign {n i : ℕ} (hi : i < 2 * n + 1 + 1) :
     (-1 : ℝ) ^ (2 * n + 1 - i) = if i % 2 = 0 then -1 else 1 := by
   by_cases he : i % 2 = 0
   · have hodd : Odd (2 * n + 1 - i) := ⟨(2 * n + 1 - i) / 2, by omega⟩
-    rw [if_pos he, hodd.neg_one_pow]
+    rw [ite_eq_left he, hodd.neg_one_pow]
   · have heven : Even (2 * n + 1 - i) := ⟨(2 * n + 1 - i) / 2, by omega⟩
-    rw [if_neg he, heven.neg_one_pow]
+    rw [ite_eq_right he, heven.neg_one_pow]
 
 private theorem alternating_split (n k : ℕ) :
     alternatingPowerSum (2 * n + 1) k =
@@ -287,7 +296,7 @@ private theorem alternating_split (n k : ℕ) :
     apply Finset.sum_congr rfl
     intro i hi
     have h := mem_filter.mp hi
-    rw [parity_sign (mem_range.mp h.1), if_pos h.2]
+    rw [parity_sign (mem_range.mp h.1), ite_eq_left h.2]
     ring
   have ho : (∑ i ∈ oddIndices n,
       (-1 : ℝ) ^ (2 * n + 1 - i) * ((2 * n + 1).choose i : ℝ) * parityMean i ^ k) =
@@ -295,7 +304,7 @@ private theorem alternating_split (n k : ℕ) :
     apply Finset.sum_congr rfl
     intro i hi
     have h := mem_filter.mp hi
-    rw [parity_sign (mem_range.mp h.1), if_neg h.2, one_mul]
+    rw [parity_sign (mem_range.mp h.1), ite_eq_right h.2, one_mul]
   rw [he, ho]
   ring
 
