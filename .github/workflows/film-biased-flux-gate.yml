@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: 0BSD
+name: Constant additive film-flux sensor native gate
+on:
+  push:
+    branches: ["research/film-biased-flux-final-gate"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Exact target and strict leaf
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "c9988c38c0257610ecd7ceeca0fd9b45bf5456a3"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/film-biased-flux-gate.yml"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "2ffd31331d6537e9400c9fcba73ebf379c160084"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmBiasedFluxCalibration.lean)" = "0b66760fcbfedd0efdf8f253021b9c7c7812e2e1"
+          test "$(git rev-parse HEAD:FormalChem.lean)" = "af28b497e3f5e419532303ce516322d9c7dde428"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmInterfacialResistance.lean)" = "1c4a7cbbc7e439627f75078376f36cf11de87491"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/FilmTheory.lean)" = "d029abd66fd514946f5fe7f4314618bb205dc247"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "a07c945f9001962e32b4f2e88fd5df2c9ea29a4d"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "ee434546cf83827643726a73542f64e80de3a512"
+          lake build FormalChem.ChemicalEngineering.FilmBiasedFluxCalibration
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/FilmBiasedFluxCalibration.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          cat >/tmp/FilmBiasAudit.lean <<'EOF'
+          import FormalChem.ChemicalEngineering.FilmBiasedFluxCalibration
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.total
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reading
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reading_eq_native
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.total_pos
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reading_sub
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.pair_total
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.debiased_total
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.recoverFour
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.recoverFour_exact
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.zero_drive
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.geometry
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reads
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.geometry_apply
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reads_eq_reading
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.masked
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.ambiguous_of_nonunit
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.ambiguous_of_unit
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.three_not_identifying
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.Setting
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.readAt
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.transcript
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.adaptive_three_not_identifying
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.interior_example
+          #print axioms FormalChem.ChemicalEngineering.FilmTheory.SensorBias.four_example
+          EOF
+          lake env lean -DwarningAsError=true /tmp/FilmBiasAudit.lean | tee /tmp/film-bias-audits.txt
+          python3 - <<'PY'
+          import re
+          txt = open('/tmp/film-bias-audits.txt').read()
+          names = ["FormalChem.ChemicalEngineering.FilmTheory.SensorBias.total","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reading","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reading_eq_native","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.total_pos","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reading_sub","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.pair_total","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.debiased_total","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.recoverFour","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.recoverFour_exact","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.zero_drive","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.geometry","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reads","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.geometry_apply","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.reads_eq_reading","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.masked","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.ambiguous_of_nonunit","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.ambiguous_of_unit","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.three_not_identifying","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.Setting","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.readAt","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.transcript","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.adaptive_three_not_identifying","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.interior_example","FormalChem.ChemicalEngineering.FilmTheory.SensorBias.four_example"]
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[(.*?)\]", txt, re.S)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',')}
+                  assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              else:
+                  assert f"'{name}' does not depend on any axioms" in txt, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh --verbose FormalChem.ChemicalEngineering.FilmBiasedFluxCalibration
+      - name: Scoped native lint driver (same as lake lint)
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FormalChem.ChemicalEngineering.FilmBiasedFluxCalibration' > /tmp/film-bias-modules.txt
+          lake exe batteries/runLinter FormalChem.ChemicalEngineering.FilmBiasedFluxCalibration --no-build --only-modules=/tmp/film-bias-modules.txt
