@@ -14,6 +14,7 @@ public import FormalChem.AnalyticalChemistry.PrincipalComponentCalibration
 public import FormalChem.AnalyticalChemistry.RedoxIndicatorTransition
 public import FormalChem.AnalyticalChemistry.SignalAveragingAndFiltering
 public import FormalChem.AnalyticalChemistry.StandardAdditionAndInternalStandard
+public import FormalChem.AnalyticalChemistry.StandardAdditionError
 public import FormalChem.AnalyticalChemistry.UncertaintyPropagation
 public import FormalChem.AnalyticalChemistry.VanDeemterDerivation
 public import FormalChem.Biochemistry.BisubstrateKinetics
@@ -145,6 +146,7 @@ public import FormalChem.Foundations.SeparationAndTangent
 public import FormalChem.Foundations.SpectralIndexBridges
 public import FormalChem.Foundations.SylvesterInertia
 public import FormalChem.Foundations.WeylInequalities
+public import FormalChem.Foundations.WorstCaseRecovery
 public import FormalChem.Kinetics.AcidBaseCatalysis
 public import FormalChem.Kinetics.ChainBranching
 public import FormalChem.Kinetics.EnzymeInhibition
