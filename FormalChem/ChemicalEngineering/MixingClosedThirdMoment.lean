@@ -115,7 +115,7 @@ theorem second_solves {p : ℝ} (hp : 0 < p) :
     simp only [firstConcentration, closedProfile]
     field_simp [hp.ne']
     ring
-  · simp [secondFlux, closedProfile] <;> ring
+  · simp [secondFlux, closedProfile]
   · simp [secondConcentration, secondFlux, closedProfile] <;> ring
 
 /-- Explicit third native closed balance, including both boundary conditions. -/
@@ -133,8 +133,8 @@ theorem third_solves {p : ℝ} (hp : 0 < p) :
     simp only [secondConcentration, closedProfile]
     field_simp [hp.ne']
     ring
-  · simp [thirdFlux, closedProfile] <;> ring
-  · simp [thirdConcentration, thirdFlux, closedProfile] <;> ring
+  · simp [thirdFlux, closedProfile]; ring
+  · simp [thirdConcentration, thirdFlux, closedProfile]; ring
 
 private theorem const_on_interval {f : ℝ → ℝ}
     (hf : ∀ x ∈ Icc 0 1, HasDerivWithinAt f 0 (Icc 0 1) x) {x y : ℝ}
@@ -276,7 +276,7 @@ private theorem exp_neg_six_bound : exp (-6) < (41 / 10000 : ℝ) := by
     Real.exp_one_gt_d9
   have hpow : (5 / 2 : ℝ) ^ 6 < (exp 1) ^ 6 := pow_lt_pow_left₀ he (by norm_num) (by norm_num)
   have h6 : exp 6 = (exp 1) ^ 6 := by
-    simpa using Real.exp_natCast_mul 6 (1 : ℝ)
+    simp
   rw [exp_neg, ← one_div, h6]
   apply (div_lt_iff₀ (by positivity)).mpr
   linarith only [hpow]
@@ -339,10 +339,13 @@ private theorem closedVariance_continuous : Continuous closedVariance := by
 
 private theorem closedThird_continuousOn : ContinuousOn closedThird (Icc 1 6) := by
   intro p hp
-  have _hp0 : p ≠ 0 := ne_of_gt (zero_lt_one.trans_le hp.1)
+  have hp0 : p ≠ 0 := ne_of_gt (zero_lt_one.trans_le hp.1)
   apply ContinuousAt.continuousWithinAt
-  unfold closedThird
-  fun_prop
+  have ha : ContinuousAt (fun x : ℝ => 12 * (1 + exp (-x))) p := by fun_prop
+  have hb : ContinuousAt (fun x : ℝ => x ^ 2) p := by fun_prop
+  have hc : ContinuousAt (fun x : ℝ => 24 * (1 - exp (-x))) p := by fun_prop
+  have hd : ContinuousAt (fun x : ℝ => x ^ 3) p := by fun_prop
+  exact (ha.div₀ hb (pow_ne_zero 2 hp0)).sub (hc.div₀ hd (pow_ne_zero 3 hp0))
 
 private theorem residentThirdAtCV_continuous : Continuous residentThirdAtCV := by
   unfold residentThirdAtCV residentShape
@@ -395,7 +398,7 @@ theorem resident_at_cv_realization {c : ℝ} (hc : c ∈ Ioo 0 1) :
     rw [hs.2, hshape, residentThirdAtCV]
   refine ⟨q, τ, hfit, ?_⟩
   rw [← hthird]
-  simp only [τ, residentNormalizedThird, div_pow, one_pow, div_eq_mul_inv, one_mul]
+  simp only [τ, residentNormalizedThird, div_eq_mul_inv, one_mul]
   ring
 
 /-- Every net-flux third shape at a closed-model CV is realized at unit physical mean. -/
@@ -418,7 +421,7 @@ theorem flux_at_cv_realization {c : ℝ} (hc : c ∈ Ioo 0 1) :
     rw [hs.2, hshape, fluxThirdAtCV]
   refine ⟨q, τ, hfit, ?_⟩
   rw [← hthird]
-  simp only [τ, fluxNormalizedThird, div_pow, one_pow, div_eq_mul_inv, one_mul]
+  simp only [τ, fluxNormalizedThird, div_eq_mul_inv, one_mul]
   ring
 
 /-- A closed and resident label fit the same unit mean, variance and central third
