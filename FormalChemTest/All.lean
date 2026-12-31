@@ -8,8 +8,10 @@ module
 public import FormalChemTest.ActivationTemperatureError
 public import FormalChemTest.ChemlibIntegration
 public import FormalChemTest.DynamicsAndStructure
+public import FormalChemTest.EnzymeRateError
 public import FormalChemTest.FilmThicknessError
 public import FormalChemTest.IsochronAgeError
+public import FormalChemTest.IsochronRelativeError
 public import FormalChemTest.MigrationV090Transport
 public import FormalChemTest.MigrationV100Transport
 public import FormalChemTest.MigrationV110Transport
