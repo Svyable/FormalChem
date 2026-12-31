@@ -65,7 +65,7 @@ theorem peclet_mul_closedVariance_atTop :
   apply (show Tendsto _ _ (𝓝 (2 : ℝ)) by simpa using h).congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with p hp
   rw [closedVariance_eq hp]
-  field_simp [hp.ne'] <;> ring
+  field_simp [hp.ne']
 
 /-- Leading-order real stage count, not a physical integer stage number. -/
 def n_eq (p : ℝ) : ℝ := p / 2
@@ -121,7 +121,7 @@ theorem exactStageCount_div_n_eq_atTop :
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with p hp
   have hv := (closedVariance_mem_Ioo hp).1
   unfold exactStageCount n_eq
-  field_simp [hp.ne', hv.ne'] <;> ring
+  field_simp [hp.ne', hv.ne']
 
 /-- At Péclet number two the approximation predicts one tank, but the
     dispersion variance is strictly below the dimensionless single-tank
