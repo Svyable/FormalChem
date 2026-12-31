@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: 0BSD
+name: Mixing moment model identifiability native gate
+on:
+  push:
+    branches: ["research/mixing-moment-models-gate"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Exact target and strict leaf
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "ec8ff153d4b79656341e24abefe3456ff491ae0d"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/mixing-moment-models-gate.yml"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "2ffd31331d6537e9400c9fcba73ebf379c160084"
+          test "$(git rev-parse HEAD:FormalChem.lean)" = "32a8edd5a55bfee2235ead0668e27f1e01236033"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingModelEquivalence.lean)" = "f4eec41731c9eeac65a833f4d1b82579ecf61fd2"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceCalibration.lean)" = "25f488bcd528140dedc21401d3825775f3a32950"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIteration.lean)" = "a39e2ca63dd188a076de7162e6f74638e73ced8d"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceContraction.lean)" = "e59848fa81142c5ab879553561171e3d6468f904"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingVarianceIdentifiability.lean)" = "af9ca3190f36ce7a3cd5a51bd2865d8871db9ea4"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersionOpenMoments.lean)" = "df6122ac34baec8d5eca792b3b4c30501452a774"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/MixingMomentModels.lean)" = "5bf2acca2df8a8f77b8a548bdb41be66e01a72e3"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/AxialDispersion.lean)" = "7bf2cf739f61ecd0d7728d2d0680234292109fc1"
+          test "$(git rev-parse HEAD:FormalChem/ChemicalEngineering/ResidenceTimeDistribution.lean)" = "78c7024acc1c6b28e5925b8e84abd7ba24be7242"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "a07c945f9001962e32b4f2e88fd5df2c9ea29a4d"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "ee434546cf83827643726a73542f64e80de3a512"
+          lake build FormalChem.ChemicalEngineering.MixingMomentModels
+          lake env lean -DwarningAsError=true FormalChem/ChemicalEngineering/MixingMomentModels.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          cat >/tmp/Task193Audit.lean <<'EOF'
+          import FormalChem.ChemicalEngineering.MixingMomentModels
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.MomentModel
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.normalizedMean
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.normalizedVariance
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.cvCeiling
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.closed_moments_eq
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.open_moments_eq
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.normalizedMean_pos
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_closed
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_resident
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_flux
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.resident_cv_root
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.flux_cv_root
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_strictAnti
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_range
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_exists_unique
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.Matches
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.matches_iff
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.matches_exists_unique
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.modelCandidates
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.mem_modelCandidates_iff
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.modelCandidates_card
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.three_label_witness
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.known_scale_closed_separation
+          #print axioms FormalChem.ChemicalEngineering.MixingMomentModels.known_scale_open_separation
+          EOF
+          lake env lean -DwarningAsError=true /tmp/Task193Audit.lean | tee /tmp/task193-audits.txt
+          python3 - <<'PY'
+          import re
+          txt = open('/tmp/task193-audits.txt').read()
+          names = ["FormalChem.ChemicalEngineering.MixingMomentModels.MomentModel","FormalChem.ChemicalEngineering.MixingMomentModels.normalizedMean","FormalChem.ChemicalEngineering.MixingMomentModels.normalizedVariance","FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared","FormalChem.ChemicalEngineering.MixingMomentModels.cvCeiling","FormalChem.ChemicalEngineering.MixingMomentModels.closed_moments_eq","FormalChem.ChemicalEngineering.MixingMomentModels.open_moments_eq","FormalChem.ChemicalEngineering.MixingMomentModels.normalizedMean_pos","FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_closed","FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_resident","FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_flux","FormalChem.ChemicalEngineering.MixingMomentModels.resident_cv_root","FormalChem.ChemicalEngineering.MixingMomentModels.flux_cv_root","FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_strictAnti","FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_range","FormalChem.ChemicalEngineering.MixingMomentModels.cvSquared_exists_unique","FormalChem.ChemicalEngineering.MixingMomentModels.Matches","FormalChem.ChemicalEngineering.MixingMomentModels.matches_iff","FormalChem.ChemicalEngineering.MixingMomentModels.matches_exists_unique","FormalChem.ChemicalEngineering.MixingMomentModels.modelCandidates","FormalChem.ChemicalEngineering.MixingMomentModels.mem_modelCandidates_iff","FormalChem.ChemicalEngineering.MixingMomentModels.modelCandidates_card","FormalChem.ChemicalEngineering.MixingMomentModels.three_label_witness","FormalChem.ChemicalEngineering.MixingMomentModels.known_scale_closed_separation","FormalChem.ChemicalEngineering.MixingMomentModels.known_scale_open_separation"]
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[(.*?)\]", txt, re.S)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',')}
+                  assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              else:
+                  assert f"'{name}' does not depend on any axioms" in txt, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh --verbose FormalChem.ChemicalEngineering.MixingMomentModels
+      - name: Scoped native lint driver (same as lake lint)
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FormalChem.ChemicalEngineering.MixingMomentModels' > /tmp/task193-modules.txt
+          lake exe batteries/runLinter FormalChem.ChemicalEngineering.MixingMomentModels --no-build --only-modules=/tmp/task193-modules.txt
