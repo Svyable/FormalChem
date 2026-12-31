@@ -123,14 +123,14 @@ theorem scale_upper (hR : 1 ≤ R) (hC : 0 < C) (hp : 0 < p) (hpq : p < q) (hV :
       have h₄ := mul_nonneg (mul_nonneg hT hV.le) (sub_nonneg.2 hK'C)
       linarith
     rw [rawFloor, sub_add_cancel, ← mul_div_assoc, div_le_iff₀ (floor_den_pos hR hC hp hpq)]
-    have h₃ := mul_le_mul_of_nonneg_right key (show 0 ≤ R * (C + q) by positivity)
+    have h₃ := mul_le_mul_of_nonneg_right key
+      (mul_nonneg hR₀.le (show 0 ≤ C + q by linarith))
     linarith
 
 theorem halfPoint_upper (hR : 1 ≤ R) (hC : 0 < C) (hp : 0 < p) (hpq : p < q) (hV : 0 < V)
     (hV' : 0 < V') (hK : 0 < K) (hK' : 0 < K') (hK'C : K' ≤ C)
     (h₁ : V' * (K + q) ≤ R * (V * (K' + q))) (h₂ : V * (K' + p) ≤ R * (V' * (K + p))) :
     K' - K ≤ C - halfPointFloor R C p q := by
-  have hR₀ : 0 < R := by linarith
   have hT := sub_nonneg.2 (one_le_pow₀ hR (n := 2))
   have hq : 0 < q := hp.trans hpq
   rcases max_choice 0 (rawFloor R C p q) with h | h <;> rw [halfPointFloor, h]
@@ -154,7 +154,6 @@ theorem witness_compatible (hR : 1 ≤ R) (hC : 0 < C) (hp : 0 < p) (hpq : p < q
         R * (C + q) / (K + q) * (K + p) ≤ R * (C + p)) ∧
       C + q ≤ R * (R * (C + q) / (K + q) * (K + q)) ∧
         R * (C + q) / (K + q) * (K + q) ≤ R * (C + q) := by
-  have hq : 0 < q := hp.trans hpq
   have hR₀ : 0 < R := by linarith
   have hKq : 0 < K + q := by linarith
   have hT := one_le_pow₀ hR (n := 2)
@@ -187,6 +186,14 @@ theorem le_of_forall_admissible {L a E r : ℝ} (hC : 0 < C) (hL : 0 ≤ L) (hLC
   rw [h₆] at h₃
   linarith
 
+theorem mem_relativeError_iff {K : Set ℝ} {x : ι → ℝ} (hαβ : α ≤ β) (hx : ∀ i, 0 < x i)
+    {τ : ℝ × ℝ → ℝ} :
+    B ∈ recoveryError (BandReading (fun θ s => α * velocity θ s) (fun θ s => β * velocity θ s)
+        (rateStates K) x) τ ↔ ∀ θ ∈ rateStates K, ∀ θ' ∈ rateStates K,
+      (∀ i, x i ∈ confusable (fun θ s => α * velocity θ s) (fun θ s => β * velocity θ s) θ θ') →
+        τ θ' - τ θ ≤ 2 * B :=
+  mem_bandError_iff fun _ hθ i => mul_le_mul_of_nonneg_right hαβ (velocity_pos hθ (hx i)).le
+
 /-- The readings at `p` and `q` in the form used by the bounds. -/
 theorem mem_twoSettingError_iff (hα : 0 < α) (hαβ : α ≤ β) (hp : 0 < p) (hq : 0 < q)
     {τ : ℝ × ℝ → ℝ} :
@@ -198,8 +205,7 @@ theorem mem_twoSettingError_iff (hα : 0 < α) (hαβ : α ≤ β) (hp : 0 < p) 
         (θ.1 * (θ'.2 + q) ≤ β / α * (θ'.1 * (θ.2 + q)) ∧
           θ'.1 * (θ.2 + q) ≤ β / α * (θ.1 * (θ'.2 + q))) → τ θ' - τ θ ≤ 2 * B := by
   have hx : ∀ i, 0 < (![p, q] : Fin 2 → ℝ) i := by simp [Fin.forall_fin_two, hp, hq]
-  rw [mem_bandError_iff fun θ hθ i =>
-    mul_le_mul_of_nonneg_right hαβ (velocity_pos hθ (hx i)).le]
+  rw [mem_relativeError_iff hαβ hx]
   refine forall₂_congr fun θ hθ => forall₂_congr fun θ' hθ' => ?_
   rw [Fin.forall_fin_two, ← mem_confusable_rate hα hθ.2.1 hθ'.2.1 hp,
     ← mem_confusable_rate hα hθ.2.1 hθ'.2.1 hq, and_imp]
@@ -212,7 +218,6 @@ theorem isLeast_logScaleError_two (hα : 0 < α) (hαβ : α ≤ β) (hC : 0 < C
         (fun θ s => β * velocity θ s) (rateStates (Iic C)) ![p, q]) fun θ => Real.log θ.1)
       (Real.log (β / α * (C + q) / (halfPointFloor (β / α) C p q + q)) / 2) := by
   have hR : 1 ≤ β / α := (one_le_div hα).2 hαβ
-  have hR₀ : 0 < β / α := by linarith
   have hq : 0 < q := hp.trans hpq
   have hL : 0 ≤ halfPointFloor (β / α) C p q := le_max_left _ _
   have hLq : 0 < halfPointFloor (β / α) C p q + q := by linarith
@@ -246,7 +251,6 @@ theorem isLeast_halfPointError_two (hα : 0 < α) (hαβ : α ≤ β) (hC : 0 < 
         (fun θ s => β * velocity θ s) (rateStates (Iic C)) ![p, q]) Prod.snd)
       ((C - halfPointFloor (β / α) C p q) / 2) := by
   have hR : 1 ≤ β / α := (one_le_div hα).2 hαβ
-  have hR₀ : 0 < β / α := by linarith
   have hq : 0 < q := hp.trans hpq
   constructor
   · rw [mem_twoSettingError_iff hα hαβ hp hq]
@@ -256,7 +260,6 @@ theorem isLeast_halfPointError_two (hα : 0 < α) (hαβ : α ≤ β) (hC : 0 < 
     rw [mem_twoSettingError_iff hα hαβ hp hq] at hB
     have h := le_of_forall_admissible (a := C - 2 * B) (E := 1) (r := 0) hC (le_max_left _ _)
       (halfPointFloor_le hR hC hp hpq) zero_le_one fun k hk hkC hfl => by
-        have hkq : 0 < k + q := by linarith
         have hW' : 0 < β / α * (C + q) / (k + q) := by positivity
         obtain ⟨h₁, h₂⟩ := witness_compatible hR hC hp hpq hk hkC hfl
         have h₃ := hB (1, k) ⟨one_pos, hk, hkC⟩ (β / α * (C + q) / (k + q), C) ⟨hW', hC, le_rfl⟩
@@ -299,10 +302,7 @@ open, the second what the two settings leave open together. -/
 theorem scaleFactor_eq_min (hR : 1 ≤ R) (hC : 0 < C) (hp : 0 < p) (hpq : p < q) :
     R * (C + q) / (halfPointFloor R C p q + q) =
       min (R * (C + q) / q) (((R ^ 2 - 1) * (C + q) + (q - p)) / (R * (q - p))) := by
-  have hR₀ : 0 < R := by linarith
   have hq : 0 < q := hp.trans hpq
-  have hu : 0 < q - p := sub_pos.2 hpq
-  have hCq : 0 < C + q := by linarith
   have hD := floor_den_pos hR hC hp hpq
   have hN : 0 ≤ R * (C + q) := by positivity
   have hf : R * (C + q) / (rawFloor R C p q + q) =
@@ -344,8 +344,7 @@ theorem relativeRateError_eq_empty [Finite ι] {x : ι → ℝ} (hx : ∀ i, 0 <
     recoveryError (BandReading (fun θ s => α * velocity θ s) (fun θ s => β * velocity θ s)
       (rateStates univ) x) τ = ∅ := by
   refine eq_empty_iff_forall_notMem.2 fun B hB => ?_
-  rw [mem_bandError_iff fun θ hθ i =>
-    mul_le_mul_of_nonneg_right hαβ.le (velocity_pos hθ (hx i)).le] at hB
+  rw [mem_relativeError_iff hαβ.le hx] at hB
   have hR : 0 < β / α - 1 := sub_pos.2 ((one_lt_div hα).2 hαβ)
   obtain ⟨X, hX⟩ := (finite_range x).bddAbove
   have hK : 0 < |X| / (β / α - 1) + 1 := by positivity
@@ -445,7 +444,6 @@ theorem absolute_witness {k : ℝ} (hC : 0 < C) (hm : 0 < m) (hmq : m < q) (hδ 
   set a := C ^ 2 / q
   set b := C ^ 2 / m
   set r := k / C
-  have hL : 0 < Φ * m + (b + 2 * C + m) + Φ * k := by positivity
   refine ⟨2 * δ * r * (Φ * m + (b + 2 * C + m) + Φ * k) / (C - k),
     div_pos (by positivity) (by linarith), fun s hs hsq hsm => ?_⟩
   have hV := div_mul_cancel₀ (2 * δ * r * (Φ * m + (b + 2 * C + m) + Φ * k))
@@ -465,9 +463,6 @@ theorem absolute_witness {k : ℝ} (hC : 0 < C) (hm : 0 < m) (hmq : m < q) (hδ 
       linear_combination (-s) * hΦ - ha
     linarith
   have h₂ : -(s * (Φ * s - (Φ * m + (b + 2 * C + m)))) ≤ (C + s) ^ 2 := by
-    have h' : (C + s) ^ 2 + s * (Φ * s - (Φ * m + (b + 2 * C + m))) =
-        (s - m) * ((1 + Φ) * s - b) := by
-      linear_combination -hb
     linarith
   have h₃ : r * (C + s) ^ 2 ≤ (C + s) * (k + s) := by
     have h := mul_nonneg hCs.le (mul_nonneg (sub_nonneg.2 hr₁) hs.le)
@@ -516,7 +511,6 @@ theorem le_of_mem_absoluteError {x : ι → ℝ} (hC : 0 < C) (hm : 0 < m) (hmq 
     have hk₀ := (le_max_left _ _).trans_lt hk
     have hk₁ := (div_lt_iff₀ hE).1 ((le_max_right _ _).trans_lt hk)
     obtain ⟨V, hV, h⟩ := absolute_witness hC hm hmq hδ' hk₀ hkC
-    have hN : 0 < 2 * δ * (k / C) * scaleRadius C q m := by positivity
     have := hB (V, k) ⟨hV, hk₀, hkC.le⟩ (V + 2 * δ * (k / C) * scaleRadius C q m, C)
       ⟨by positivity, hC, le_rfl⟩ fun i => h _ (hx i).1 (hx i).2.1 (hx i).2.2
     simp only [add_sub_cancel_left] at this
@@ -552,7 +546,6 @@ theorem isLeast_scaleError_two (hC : 0 < C) (hm : 0 < m) (hmq : m < q) (hδ : 0 
       have h₃ := mul_pos hq ha₀
       have h₄ := mul_pos hm hb₀
       have h₅ := mul_pos hq hC
-      have h₆ := mul_pos hq hq
       have h₇ := mul_pos hq hm
       have h₈ := mul_pos hq (sub_pos.2 hmq)
       linarith

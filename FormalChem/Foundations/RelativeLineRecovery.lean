@@ -199,7 +199,7 @@ theorem exists_confusable_iff (hα : 0 < α) (hαβ : α ≤ β) (hδ : 0 < δ) 
   have hb₁ : 0 < b₁ := hb₀.trans_le hb
   have hm : 0 ≤ m := hk.trans hkm
   constructor
-  · rintro ⟨b, hbI, b', hbI', ⟨h₁, h₂⟩, h₃, h₄⟩ w (rfl | ⟨h, rfl⟩)
+  · rintro ⟨b, hbI, b', hbI', ⟨h₁, -⟩, -, h₄⟩ w (rfl | ⟨h, rfl⟩)
     · rw [le_farPoint_iff hδ hq]
       have := mul_le_mul_of_nonneg_left hbI.2 hR₀.le
       linarith [hbI'.1]
@@ -275,8 +275,7 @@ theorem isLeast_relativeSlopeError (hα : 0 < α) (hαβ : α ≤ β) (hδ : 0 <
       rcases le_total k m with hkm | hkm
       · exact H k hk m hkm ((exists_confusable_iff hα hαβ hδ hδγ hb₀ hb hp hpq hk hkm).1
           ⟨b, hbI, b', hbI', hc 0, hc 1⟩)
-      · have hm₀ : 0 ≤ m := hm
-        have h₁ := nonneg_of_mem_lineError hs H
+      · have h₁ := nonneg_of_mem_lineError hs H
         have h₂ := Real.log_le_log (by linarith) (show 1 + m ≤ 1 + k by linarith)
         simp only
         linarith
