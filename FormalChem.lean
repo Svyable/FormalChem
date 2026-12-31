@@ -34,6 +34,7 @@ public import FormalChem.ChemicalEngineering.ErgunPackedBed
 public import FormalChem.ChemicalEngineering.FilmInterfacialResistance
 public import FormalChem.ChemicalEngineering.FilmTheory
 public import FormalChem.ChemicalEngineering.FilmThicknessDesign
+public import FormalChem.ChemicalEngineering.FilmThicknessError
 public import FormalChem.ChemicalEngineering.McCabeThiele
 public import FormalChem.ChemicalEngineering.MembraneSeparation
 public import FormalChem.ChemicalEngineering.PinchAnalysis
@@ -146,6 +147,7 @@ public import FormalChem.Foundations.SchurComplement
 public import FormalChem.Foundations.SeparationAndTangent
 public import FormalChem.Foundations.SpectralIndexBridges
 public import FormalChem.Foundations.SylvesterInertia
+public import FormalChem.Foundations.UncertainSettingRecovery
 public import FormalChem.Foundations.WeylInequalities
 public import FormalChem.Foundations.WorstCaseRecovery
 public import FormalChem.Kinetics.AcidBaseCatalysis
