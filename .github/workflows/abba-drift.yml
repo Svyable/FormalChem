@@ -1,0 +1,39 @@
+name: Replay ABBARecovery
+on:
+  push:
+    branches: ['research/abba-drift']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Compile and replay at the pushed revision
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get Mathlib.Algebra.Order.Archimedean.Real.Basic Mathlib.Tactic.Linarith
+          lake build FormalChem.Foundations.ABBARecovery
+          cat > Audit.lean <<'EOF'
+          import FormalChem.Foundations.ABBARecovery
+          #print axioms FormalChem.Foundations.ABBARecovery.baseline_bound
+          #print axioms FormalChem.Foundations.ABBARecovery.contrast_bound
+          #print axioms FormalChem.Foundations.ABBARecovery.least_budget
+          EOF
+          lake env lean Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          reports = open('audit.log').read()
+          for name in ["FormalChem.Foundations.ABBARecovery.baseline_bound","FormalChem.Foundations.ABBARecovery.contrast_bound","FormalChem.Foundations.ABBARecovery.least_budget"]:
+              hit = re.search("'" + re.escape(name) + r"' depends on axioms:\s*\[([^\]]*)\]", reports)
+              if not hit or set(map(str.strip, hit[1].split(','))) - {'propext','Classical.choice','Quot.sound'}:
+                  raise SystemExit(name)
+          PY
+          ulimit -s 65536
+          LEAN_NUM_THREADS=1 lake env leanchecker --verbose FormalChem.Foundations.ABBARecovery
