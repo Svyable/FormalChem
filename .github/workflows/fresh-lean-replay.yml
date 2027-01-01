@@ -11,6 +11,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: a758b90cf2f246bfeb8831d678a1a8f6f369bc16
+          fetch-depth: 0
           persist-credentials: false
       - name: Verify source revision
         run: test "$(git rev-parse HEAD)" = "a758b90cf2f246bfeb8831d678a1a8f6f369bc16"
@@ -39,7 +40,16 @@ jobs:
               assert {n.strip() for n in names.split(',')} == {'propext', 'Classical.choice', 'Quot.sound'}, names
           PY
           rm Audit.lean audit.txt
+      - uses: actions/cache@v4
+        with:
+          path: .lake/build
+          key: isolated-replay-a758b90-v1
       - run: bash scripts/build_all.sh
       - run: lake exe module-system
       - run: lake build FormalChemLint && lake lint
       - run: python3 -m pip install pyyaml && python3 -B scripts/check_repo.py
+      - run: lake build FormalChemTest.All
+      - run: bash scripts/check_tests.sh
+      - run: bash scripts/check_examples.sh
+      - run: python3 -B scripts/docs_build.py --check
+      - run: python3 -B scripts/build_blueprint.py --check
