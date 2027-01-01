@@ -1,0 +1,54 @@
+name: Affine outlier recovery on the pinned fork revision
+on:
+  push:
+    branches: ["gate/outlier-slope-090f7613"]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      FEATURE: 090f7613f97516672b1664e1abaa415884c9809f
+      MOD: FormalChem.Foundations.RobustSlope
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 090f7613f97516672b1664e1abaa415884c9809f
+          persist-credentials: false
+      - name: Match source and reject proof escapes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$FEATURE"
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.37.1
+          ! grep -nE '\b(sorry|admit|native_decide|axiom|unsafe|implemented_by|extern|csimp)\b' FormalChem/Foundations/{OutlierRecovery,RobustSpacing,RobustSlope}.lean
+      - name: Install the pinned Lean toolchain
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check the three leaf modules with the library options
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Algebra.Order.Archimedean.Real.Basic Mathlib.Data.Finset.Card Mathlib.Data.Finset.Max Mathlib.Tactic.FieldSimp Mathlib.Tactic.Positivity Mathlib.Tactic.Ring Mathlib.Tactic.Linarith Mathlib.Basic.Real.Basic Mathlib.Data.Fintype.Card
+          lake build "$MOD"
+          git diff --exit-code -- lake-manifest.json lean-toolchain
+      - name: Check the 25 named theorems
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, pathlib
+          names = []
+          for mod in ['OutlierRecovery','RobustSpacing','RobustSlope']:
+              s = pathlib.Path(f'FormalChem/Foundations/{mod}.lean').read_text()
+              ns = re.search(r'^namespace (\S+)', s, re.M)[1]
+              names.extend(ns+'.'+x for x in re.findall(r'^theorem (\S+)', s, re.M))
+          assert len(set(names)) == len(names) == 25
+          pathlib.Path('/tmp/Audit.lean').write_text('import FormalChem.Foundations.RobustSlope\n'+''.join(f'#print axioms {name}\n' for name in names))
+          out = subprocess.check_output(['lake','env','lean','-DwarningAsError=true','/tmp/Audit.lean'],text=True)
+          print(out)
+          for name in names:
+              match = re.search("'"+re.escape(name)+r"' depends on axioms: \[(.*?)\]",out,re.S)
+              assert match and set(map(str.strip,match[1].split(','))) <= {'propext','Classical.choice','Quot.sound'}, name
+          PY
+      - name: Replay the complete imported environment from an empty kernel
+        run: lake env leanchecker --fresh -v "$MOD"
