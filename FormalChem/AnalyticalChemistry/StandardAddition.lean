@@ -14,7 +14,8 @@ import Mathlib.Tactic.Linarith
   corrected. Signal units are arbitrary but common.
 * The error model permits every pair in the rectangle. No distribution is assumed.
 * Matrix effects that change sensitivity, uncertain spike size and shared
-  blank uncertainty imposing correlated errors require a different model.
+  blank uncertainty lie outside the first two results. The last two treat
+  a shared blank explicitly.
 
 The exact compatibility test uses no division by the observed signal change.
 Overlapping response bands can destroy every finite upper bound.
@@ -73,5 +74,57 @@ theorem bounded_iff {l u v w s : K} (hl : 0 < l) (hu : l ≤ u)
     refine ⟨u * s / (v - u), fun x hx hk => (le_div_iff₀ (sub_pos.mpr h)).mpr ?_⟩
     rw [mul_comm]
     exact ((compatible_iff hl hu hw hs hx).mp hk).2
+
+/-- The same unknown blank shifts both raw response bands. It cancels from
+the changes in signal. Only the two numerators inherit blank uncertainty.
+All readings in the rectangle are admissible before correction, and even
+the largest possible blank is strictly below the first band. -/
+theorem sharedBlank_iff {l u v w s x L H : K}
+    (hLH : L ≤ H) (hl : H < l) (hu : l ≤ u) (hw : v ≤ w)
+    (hs : 0 < s) (hx : 0 < x) :
+    (∃ d : K, L ≤ d ∧ d ≤ H ∧ ∃ k : K, 0 < k ∧
+      l - d ≤ k * x ∧ k * x ≤ u - d ∧
+      v - d ≤ k * (x + s) ∧ k * (x + s) ≤ w - d) ↔
+      (l - H) * s ≤ (w - l) * x ∧ (v - u) * x ≤ (u - L) * s := by
+  have shift (d : K) (hd : d ≤ H) :=
+    compatible_iff (sub_pos.mpr (hd.trans_lt hl)) (show l - d ≤ u - d by linarith)
+      (show v - d ≤ w - d by linarith) hs hx
+  constructor
+  · rintro ⟨d, hL, hH, hk⟩
+    obtain ⟨ha, hb⟩ := (shift d hH).mp hk
+    constructor
+    · linarith only [ha, mul_le_mul_of_nonneg_right hH hs.le]
+    · linarith only [hb, mul_le_mul_of_nonneg_right hL hs.le]
+  · rintro ⟨ha, hb⟩
+    let d := max L ((l * s - (w - l) * x) / s)
+    have hd : d ≤ H := max_le hLH ((div_le_iff₀ hs).mpr (by linarith only [ha]))
+    have hd' : d ≤ (u * s - (v - u) * x) / s := by
+      refine max_le ((le_div_iff₀ hs).mpr (by linarith only [hb])) ?_
+      apply div_le_div_of_nonneg_right _ hs.le
+      linarith only [mul_le_mul_of_nonneg_right hu hs.le,
+        mul_le_mul_of_nonneg_right hu hx.le, mul_le_mul_of_nonneg_right hw hx.le]
+    refine ⟨d, le_max_left _ _, hd, (shift d hd).mpr ⟨?_, ?_⟩⟩
+    · have hd₀ : (l * s - (w - l) * x) / s ≤ d := le_max_right _ _
+      linarith only [(div_le_iff₀ hs).mp hd₀]
+    · linarith only [(le_div_iff₀ hs).mp hd']
+
+/-- Separation of the raw bands still characterizes finite upper recovery.
+The witness against any proposed bound already works at the smallest blank. -/
+theorem sharedBlank_bounded_iff {l u v w s L H : K}
+    (hLH : L ≤ H) (hl : H < l) (hu : l ≤ u) (hw : v ≤ w)
+    (hgap : l < w) (hs : 0 < s) :
+    (∃ B : K, ∀ x : K, 0 < x → (∃ d : K, L ≤ d ∧ d ≤ H ∧ ∃ k : K, 0 < k ∧
+      l - d ≤ k * x ∧ k * x ≤ u - d ∧
+      v - d ≤ k * (x + s) ∧ k * (x + s) ≤ w - d) → x ≤ B) ↔ u < v := by
+  constructor
+  · rintro ⟨B, hB⟩
+    have h := (bounded_iff (sub_pos.mpr (hLH.trans_lt hl))
+      (show l - L ≤ u - L by linarith) (show v - L ≤ w - L by linarith)
+      (by linarith) hs).mp ⟨B, fun x hx hk => hB x hx ⟨L, le_rfl, hLH, hk⟩⟩
+    linarith
+  · intro h
+    refine ⟨(u - L) * s / (v - u), fun x hx hk => (le_div_iff₀ (sub_pos.mpr h)).mpr ?_⟩
+    rw [mul_comm]
+    exact ((sharedBlank_iff hLH hl hu hw hs hx).mp hk).2
 
 end FormalChem.AnalyticalChemistry.StandardAddition

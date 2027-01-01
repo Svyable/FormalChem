@@ -110,7 +110,7 @@ example : 0 < gasConstant.value := gasConstant_pos
 |---|---|
 | [`FormalChem/`](FormalChem/) | **309** 个 Lean 4 库模块加根 `FormalChem.lean` 外观模块（**310** 个原生模块；`FormalChem.*`，**268** 条活跃目录条目；全部 ≤ 800 行，零裸 `import Mathlib.Tactic`），另有 **7** 个 `FormalChemTest/` 模块与 **8** 个 `Examples/` 工作流 |
 | [`formalization.yaml`](formalization.yaml) | 条目、声明与公理档位的权威登记簿 |
-| [`catalog/`](catalog/) | 领域目录、前提结构登记表、语义元数据、专家审查队列，以及纯 AST 声明类型索引 [`catalog/type_index.json.gz`](catalog/type_index.json.gz)（覆盖 **309** 个模块的 **15,709** 条声明，由 `python3 -B scripts/kernel.py --type-index` 生成） |
+| [`catalog/`](catalog/) | 领域目录、前提结构登记表、语义元数据、专家审查队列，以及纯 AST 声明类型索引 [`catalog/type_index.json.gz`](catalog/type_index.json.gz)（覆盖 **309** 个模块的 **15,711** 条声明，由 `python3 -B scripts/kernel.py --type-index` 生成） |
 | [`docs/`](docs/) | 自动生成的索引与手写指南 |
 | [`blueprint/`](blueprint/) | 由 `scripts/build_blueprint.py` 生成的 Lean Blueprint 源码与离线依赖门户 |
 | [`scripts/`](scripts/) | 校验、审计、文档构建、Blueprint 与心跳回归监控（`scripts/profile_heartbeats.py`）工具 |
