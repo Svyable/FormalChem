@@ -10,24 +10,24 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: d7bc686d7bd53eb906131b144d4c7db28b50c2c8
+          ref: 2dc64e8c6be8dbe34026c239c159baa2c6f896fe
           persist-credentials: false
       - name: Verify source revision
-        run: test "$(git rev-parse HEAD)" = "d7bc686d7bd53eb906131b144d4c7db28b50c2c8"
+        run: test "$(git rev-parse HEAD)" = "2dc64e8c6be8dbe34026c239c159baa2c6f896fe"
       - name: Install pinned toolchain
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: lake exe cache get
-      - run: lake build FormalChem.AnalyticalChemistry.BeerLambert
-      - run: lake env leanchecker --fresh FormalChem.AnalyticalChemistry.BeerLambert
+      - run: lake build FormalChem.AnalyticalChemistry.StandardAddition
+      - run: lake env leanchecker --fresh FormalChem.AnalyticalChemistry.StandardAddition
       - name: Check named axioms
         run: |
           set -eo pipefail
           cat > Audit.lean <<'EOF'
-          import FormalChem.AnalyticalChemistry.BeerLambert
-          #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.sharedBlank_iff
-          #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.sharedBlank_bounded_iff
+          import FormalChem.AnalyticalChemistry.StandardAddition
+          #print axioms FormalChem.AnalyticalChemistry.StandardAddition.sharedBlank_iff
+          #print axioms FormalChem.AnalyticalChemistry.StandardAddition.sharedBlank_bounded_iff
           EOF
           lake env lean Audit.lean | tee audit.txt
           python3 - <<'PY'
