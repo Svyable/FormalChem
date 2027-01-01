@@ -31,7 +31,7 @@ def panel (a b e : ι → ℝ) (C x : ℝ) (z : ι → ℝ) : Prop :=
   ∀ i, reading (a i) (b i) (e i) C x (z i)
 
 /-- Twice the least single-instrument error in concentration units. -/
-def width (a b e : ι → ℝ) (C : ℝ) (i : ι) : ℝ :=
+noncomputable def width (a b e : ι → ℝ) (C : ℝ) (i : ι) : ℝ :=
   min C (((b i - a i) * C + 2 * e i) / b i)
 
 variable {a b e : ι → ℝ} {C : ℝ}
@@ -66,7 +66,7 @@ theorem isLeast_panelError [Nonempty ι] (ha : ∀ i, 0 ≤ a i) (hab : ∀ i, a
     rintro _ ⟨i, rfl⟩
     exact le_min hC (div_nonneg (add_nonneg
       (mul_nonneg (sub_nonneg.mpr (hab i)) hC)
-      (mul_nonneg (by exact zero_le_two) (he i))) (hb i).le)
+      (mul_nonneg zero_le_two (he i))) (hb i).le)
   have hl (i : ι) : sInf S ≤ width a b e C i :=
     csInf_le ⟨0, h0⟩ (Set.mem_range_self i)
   constructor
