@@ -35,6 +35,7 @@ variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 /-- The detector adds the two surviving contributions. -/
 def reading (a b r s : K) (n : ℕ) : K := a * r ^ n + b * s ^ n
 
+omit [LinearOrder K] [IsStrictOrderedRing K] in
 /-- The determinant measures both amplitude loss and factor coalescence. -/
 theorem determinant (a b r s : K) :
     reading a b r s 0 * reading a b r s 2 - reading a b r s 1 ^ 2 =
@@ -78,6 +79,7 @@ theorem identify {a b r s c d u v : K}
   have hac := sub_eq_zero.mp ((mul_eq_zero.mp he).resolve_right (sub_pos.mpr hrs).ne')
   exact ⟨rfl, rfl, hac, by linarith⟩
 
+omit [LinearOrder K] [IsStrictOrderedRing K] in
 /-- With equal retention, even the entire trace cannot distinguish a redistribution. -/
 theorem coalescence (a b r t : K) :
     reading (a + t) (b - t) r r = reading a b r r := by
@@ -93,7 +95,8 @@ theorem three_insufficient :
       0 < c ∧ 0 < d ∧ 0 < u ∧ u < v ∧ v < 1 ∧
       (∀ n < 3, reading a b r s n = reading c d u v n) ∧
       reading a b r s 3 ≠ reading c d u v 3 := by
-  refine ⟨1 / 2, 1 / 2, 1 / 4, 3 / 4, 4 / 13, 9 / 13, 1 / 8, 2 / 3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨1 / 2, 1 / 2, 1 / 4, 3 / 4, 4 / 13, 9 / 13, 1 / 8, 2 / 3,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     try solve | norm_num [reading]
   intro n hn
   have cases : n = 0 ∨ n = 1 ∨ n = 2 := by omega
