@@ -1,0 +1,67 @@
+name: Check CoulometricRecovery
+on:
+  push:
+    branches: ["research/coulometric-recovery-check"]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check source parent
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/chem-response-check.yml"
+          git log -2 --format='%H %s'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Build the module and check warnings
+        run: |
+          set -euo pipefail
+          lake build FormalChem.AnalyticalChemistry.CoulometricRecovery
+          lake env lean -DwarningAsError=true FormalChem/AnalyticalChemistry/CoulometricRecovery.lean
+      - name: Inspect named axiom dependencies
+        run: |
+          set -euo pipefail
+          cat >/tmp/CheckAxioms.lean <<'EOF'
+          import FormalChem.AnalyticalChemistry.CoulometricRecovery
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.SamplingAssumptions
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.sampling_witness
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.sample
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.curvature
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.sample_eq
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.curvature_eq
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.three_readings
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.two_readings_ambiguous
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.mixture
+          #print axioms FormalChem.AnalyticalChemistry.CoulometricRecovery.four_readings
+          EOF
+          lake env lean /tmp/CheckAxioms.lean | tee /tmp/axioms.txt
+          python3 - <<'PY'
+          import re
+          report = open('/tmp/axioms.txt').read()
+          for line in open('/tmp/CheckAxioms.lean'):
+              if not line.startswith('#print axioms '):
+                  continue
+              name = line.split()[2]
+              if f"'{name}' does not depend on any axioms" in report:
+                  continue
+              m = re.search(re.escape(f"'{name}' depends on axioms: ") + r"\[([^\]]*)\]", report, re.S)
+              assert m and {a.strip() for a in m[1].split(',')} <= {'propext','Classical.choice','Quot.sound'}, name
+          PY
+      - name: Fresh kernel replay
+        run: lake env leanchecker --fresh --verbose FormalChem.AnalyticalChemistry.CoulometricRecovery
+      - name: Scoped library lint
+        run: |
+          echo 'FormalChem.AnalyticalChemistry.CoulometricRecovery' >/tmp/modules.txt
+          lake exe batteries/runLinter FormalChem.AnalyticalChemistry.CoulometricRecovery --no-build --only-modules=/tmp/modules.txt
