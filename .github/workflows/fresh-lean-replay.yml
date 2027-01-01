@@ -26,15 +26,19 @@ jobs:
           python3 -m pip install pyyaml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for variant in basic shared; do
+          if [ "$variant" = shared ]; then git checkout --detach 4ddf0daf80d281f590b5fd31e43dd02176c50752; fi
           python3 -B scripts/docs_build.py
           python3 -B scripts/docs_build.py --check
+          python3 -B scripts/build_blueprint.py
           python3 -B scripts/build_blueprint.py --check
-          git add docs/domains/AnalyticalChemistry.md docs/domains/README.md docs/zh-CN/domains/README.md
+          git add blueprint/ docs/domains/AnalyticalChemistry.md docs/domains/README.md docs/zh-CN/domains/README.md
           git commit -m "Refresh bilingual chemistry catalog pages for the pending module"
-          git branch generated/assay-docs-e20ff45
+          git branch generated/assay-docs-e20ff45-$variant
+          done
       - name: Publish generated documentation to staging only
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh auth setup-git
-          git push origin generated/assay-docs-e20ff45
+          git push --atomic origin generated/assay-docs-e20ff45-basic generated/assay-docs-e20ff45-shared
