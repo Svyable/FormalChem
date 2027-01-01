@@ -102,6 +102,7 @@ public import FormalChem.Dynamics.TikhonovReduction
 public import FormalChem.Electrochemistry.CellEfficiency
 public import FormalChem.Electrochemistry.CorrosionMixedPotential
 public import FormalChem.Electrochemistry.CottrellResponse
+public import FormalChem.Electrochemistry.DiffusivityCrossProtocol
 public import FormalChem.Electrochemistry.DonnanEquilibrium
 public import FormalChem.Electrochemistry.FaradayLaws
 public import FormalChem.Electrochemistry.KohlrauschConductivity
