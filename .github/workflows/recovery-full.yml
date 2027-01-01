@@ -1,0 +1,75 @@
+name: Lean CI
+
+on:
+  push:
+    branches: [audit/recovery-ci-1d5cc651]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false, ref: 1d5cc651a3a59d90bec8864fc6e46f0632d9d49c }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install elan
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - name: Cache project build
+        uses: actions/cache@v4
+        with:
+          path: .lake/build
+          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-
+      - run: bash scripts/build_all.sh
+      - name: Replay recovery declarations
+        run: |
+          lake env leanchecker FormalChem.Foundations.WorstCaseRecovery
+          lake env leanchecker FormalChem.Foundations.GainRecovery
+          lake env leanchecker FormalChem.Foundations.PanelRecovery
+          cat > /tmp/Recovery.lean <<'EOF'
+          import FormalChem.Foundations.PanelRecovery
+          open FormalChem.Foundations
+          #print axioms WorstCaseRecovery.mem_recoveryError_iff
+          #print axioms GainRecovery.mem_gainError_iff
+          #print axioms GainRecovery.isLeast_gainError
+          #print axioms PanelRecovery.shared_record
+          #print axioms PanelRecovery.isLeast_panelError
+          EOF
+          lake env lean /tmp/Recovery.lean | tee /tmp/raw.txt
+          sed ':a; /,$/{N;s/\n */ /;ba;}' /tmp/raw.txt > /tmp/profiles.txt
+          test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profiles.txt)" = 5
+      - run: lake exe module-system
+      - run: lake build FormalChemLint
+      - run: lake lint
+      - run: lake build FormalChemTest.All
+      - run: bash scripts/check_tests.sh
+      - run: bash scripts/check_examples.sh
+      - run: python3 -m pip install pyyaml
+      - name: Exercise CI fault injections
+        run: python3 -B scripts/self_test_ci.py --fast
+      - name: Generated documentation blocks match the registry
+        run: python3 -B scripts/docs_build.py --check
+      - name: Blueprint source and metadata match the registry
+        run: python3 -B scripts/build_blueprint.py --check
+      - run: python3 -B scripts/check_repo.py
+      - name: Validate performance budgets
+        if: github.event_name == 'push'
+        run: python3 -B scripts/profile_heartbeats.py --check-config
+      - name: Profile changed Lean modules
+        env:
+          BASE_REF: 0f47d9e3f78fde66016814cc2162f1d185449d44
+        run: |
+          python3 -B scripts/profile_heartbeats.py --git-diff "$BASE_REF" \
+            --max-files 40 --fail-on-regression --sample --github-summary
+      - name: Replay protected types and migration equivalences at both pinned commits
+        run: python3 -B scripts/replay_transport.py
