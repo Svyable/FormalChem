@@ -28,6 +28,9 @@
 | `M6-ComplexSylvesterSchur` | `FormalChem/Foundations/ComplexSylvesterSchur.lean` | 12 | 0 | Hermitian inertia and Schur complements with a singular pivot |
 | `M6-GershgorinCertificates` | `FormalChem/Foundations/GershgorinCertificates.lean` | 19 | 0 | Weighted and interval Gershgorin certificates |
 | `M6-SpectralIndexBridges` | `FormalChem/Foundations/SpectralIndexBridges.lean` | 15 | 0 | Indexing finite Hermitian spectra |
+| `Foundations-WorstCaseRecovery` | `FormalChem/Foundations/WorstCaseRecovery.lean` | 0 | 0 | Worst-case scalar recovery from a record |
+| `Foundations-GainRecovery` | `FormalChem/Foundations/GainRecovery.lean` | 0 | 0 | Concentration recovery with gain and offset uncertainty |
+| `Foundations-PanelRecovery` | `FormalChem/Foundations/PanelRecovery.lean` | 0 | 0 | Joint concentration recovery from an instrument panel |
 <!-- generated:domain-table:Foundations:end -->
 
 *Assumptions.* Stoichiometry is exact integer arithmetic with no thermodynamic content. The underlying cone and alternative results are stated over a linearly ordered field; the public balancing criteria use integer element matrices with natural-number coefficients and real separating certificates. Nothing here assumes a rate law.
