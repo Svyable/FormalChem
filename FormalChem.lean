@@ -58,6 +58,7 @@ public import FormalChem.Composition.PassiveNetworks.RLGraph
 public import FormalChem.Composition.RuleSchemes
 public import FormalChem.Composition.RuleSchemes.SiteGraphs
 public import FormalChem.Composition.StochasticPetri
+public import FormalChem.Composition.SubpopulationIdentifiability
 public import FormalChem.ComputationalChemistry.AlchemicalFreeEnergy
 public import FormalChem.ComputationalChemistry.BasisSetSuperpositionError
 public import FormalChem.ComputationalChemistry.ComputationalElectronicSynthesis

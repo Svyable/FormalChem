@@ -9003,6 +9003,33 @@ entries:
     - FormalChem.Foundations.DimensionalChains.idealGasQ_iff_dimensionalLaws
     - FormalChem.Foundations.DimensionalChains.nernstPotential_eq_dimensionalLaws
     - FormalChem.Foundations.DimensionalChains.toUnits_molarActivationRatio
+- id: M5-W39-SubpopulationIdentifiability
+  title: Identifiability and detection of a resistant subpopulation
+  domain: Composition
+  kind: core_library
+  path: FormalChem/Composition/SubpopulationIdentifiability.lean
+  status: proved
+  axioms: standard_only
+  notes: Mixture-law detection of a second subpopulation from bounded observations. Minimum detectable fraction, non-identifiability
+    via the intermediate value theorem, replicate-budget variance bound, and an allocation bound maximized at the input of largest
+    gap-to-variance weight.
+  verified_declarations:
+  - module: FormalChem.Composition.SubpopulationIdentifiability
+    declarations:
+    - FormalChem.Composition.SubpopulationIdentifiability.mixture_sub_sensitive
+    - FormalChem.Composition.SubpopulationIdentifiability.mixture_le_mixture
+    - FormalChem.Composition.SubpopulationIdentifiability.not_nullConsistent_of_gt
+    - FormalChem.Composition.SubpopulationIdentifiability.not_nullConsistent_of_lt
+    - FormalChem.Composition.SubpopulationIdentifiability.detection_of_mixture_gt
+    - FormalChem.Composition.SubpopulationIdentifiability.detection_of_fraction_gt
+    - FormalChem.Composition.SubpopulationIdentifiability.minDetectableFraction_tight
+    - FormalChem.Composition.SubpopulationIdentifiability.minDetectableFraction_antitone
+    - FormalChem.Composition.SubpopulationIdentifiability.exists_param_matching_mixture
+    - FormalChem.Composition.SubpopulationIdentifiability.nullConsistent_of_exact_match
+    - FormalChem.Composition.SubpopulationIdentifiability.no_detection_of_mixture_mem
+    - FormalChem.Composition.SubpopulationIdentifiability.variance_le_of_replicates
+    - FormalChem.Composition.SubpopulationIdentifiability.allocation_le_budget_mul_max
+    - FormalChem.Composition.SubpopulationIdentifiability.allocation_eq_at_max
 - id: M5-W39-MultiPointFalsification
   title: Box-free shared-parameter multi-point experimental falsification for Arrhenius, Nernst, Langmuir, and Henry laws
   domain: Composition
