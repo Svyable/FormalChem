@@ -9,12 +9,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
-      FEATURE: 090f7613f97516672b1664e1abaa415884c9809f
+      FEATURE: 7525fd6e5060dd82629fac406c5bef5754e16f2b
       MOD: FormalChem.Foundations.RobustSlope
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 090f7613f97516672b1664e1abaa415884c9809f
+          ref: 7525fd6e5060dd82629fac406c5bef5754e16f2b
           persist-credentials: false
       - name: Match source and reject proof escapes
         run: |
