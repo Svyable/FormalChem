@@ -155,6 +155,7 @@ public import FormalChem.Kinetics.OscillatoryInstability.Amplitude
 public import FormalChem.Kinetics.OscillatoryInstability.NormalForm
 public import FormalChem.Kinetics.OscillatoryInstability.ReturnMap
 public import FormalChem.Kinetics.RadicalPolymerization
+public import FormalChem.Kinetics.ReversibleFirstOrderInverse
 public import FormalChem.Kinetics.SecondOrderRateLaws
 public import FormalChem.Kinetics.StochasticSimulation
 public import FormalChem.Kinetics.StochasticSimulation.MasterEquation
