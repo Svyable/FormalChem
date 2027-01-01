@@ -172,6 +172,81 @@ theorem attained (h : ℝ) (hh : 0 < h) (k : ℕ) :
   rw [hl] at ht
   exact ⟨ok,ht,eq⟩
 
+/-- Minimum geometry at fixed duration plus a linear charge per pulse, in
+geometry units. Index k counts interior gaps, hence k+1 pulses. -/
+def charged (T c : ℝ) (k : ℕ) : ℝ :=
+  T ^ 3 / (12 * ((k : ℝ) + 1) ^ 2) + c * ((k : ℝ) + 1)
+
+/-- Exact saving from one more pulse before the charge. -/
+def saving (T : ℝ) (k : ℕ) := charged T 0 k - charged T 0 (k + 1)
+
+lemma saving_step (T c : ℝ) (k : ℕ) :
+    charged T c (k + 1) - charged T c k = c - saving T k := by
+  unfold saving charged
+  rw [Nat.cast_succ]
+  ring
+
+/-- Diminishing returns are strict at every positive duration. -/
+lemma saving_strict (T : ℝ) (ht : 0 < T) : StrictAnti (saving T) := by
+  apply strictAnti_nat_of_succ_lt
+  intro k
+  unfold saving charged
+  simp only [Nat.cast_succ, zero_mul, add_zero]
+  apply sub_pos.mp
+  field_simp
+  ring_nf
+  positivity
+
+/-- The fee interval is necessary and sufficient against *every* legal
+refocusing train of the same duration. The one-pulse plan has no upper cap.
+The endpoints allow ties. -/
+theorem charged_optimal_iff (T c : ℝ) (ht : 0 < T) (k : ℕ) :
+    (∀ (a : ℝ) (ds : List ℝ), 0 ≤ a → legal (-a) ds → total a ds = T →
+      charged T c k ≤ geometry a ds + c * ((ds.length : ℝ) + 1)) ↔
+    saving T k ≤ c ∧ (∀ i, i + 1 = k → c ≤ saving T i) := by
+  constructor
+  · intro best
+    have reg (j : ℕ) : charged T c k ≤ charged T c j := by
+      let h := T / ((j : ℝ) + 1)
+      have hh : 0 < h := by unfold h; positivity
+      have he : ((j : ℝ) + 1) * h = T := mul_div_cancel₀ T (by positivity)
+      obtain ⟨ok, dur, geo⟩ := attained h hh j
+      rw [he] at dur geo
+      have b := best (h / 2) (List.replicate j h) (by positivity) ok dur
+      rw [geo, List.length_replicate] at b
+      exact b
+    constructor
+    · linarith [reg (k + 1), saving_step T c k]
+    · intro i hi
+      have e := saving_step T c i
+      rw [hi] at e
+      linarith [reg i]
+  · rintro ⟨lo, up⟩ a ds ha ok dur
+    have mono := (saving_strict T ht).antitone
+    have bound (j : ℕ) : charged T c k ≤ charged T c j := by
+      rcases le_total k j with hj | hj
+      · induction j, hj using Nat.le_induction with
+        | base => exact le_rfl
+        | succ i hi ih =>
+          linarith [(mono hi).trans lo, saving_step T c i]
+      · suffices ∀ i, j ≤ i → i ≤ k → charged T c i ≤ charged T c j from
+          this k hj le_rfl
+        intro i hi
+        induction i, hi using Nat.le_induction with
+        | base => exact fun _ => le_rfl
+        | succ i _ ih =>
+          intro hik
+          have he := (up (k - 1) (by omega)).trans (mono (show i ≤ k - 1 by omega))
+          linarith [ih (by omega), saving_step T c i]
+    let h := T / ((ds.length : ℝ) + 1)
+    have hh : 0 < h := by unfold h; positivity
+    have he : total a ds = ((ds.length : ℝ) + 1) * h := by
+      rw [dur]
+      exact (mul_div_cancel₀ T (by positivity)).symm
+    have b := (optimal a h ds ha hh ok he).1
+    rw [dur] at b
+    exact (bound ds.length).trans (add_le_add b le_rfl)
+
 theorem cpmg_bridge (a h D γ G : ℝ) (ds : List ℝ)
     (ht : total a ds = ((ds.length : ℝ) + 1) * h) :
     D * γ ^ 2 * G ^ 2 * geometry a ds -
