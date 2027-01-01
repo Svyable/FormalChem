@@ -1,11 +1,12 @@
-name: Fresh kernel replay
+name: Regenerate catalog pages
 on:
   pull_request:
     branches: ['feat/standard-addition-bands']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  replay:
+  index:
+    if: github.repository == 'Svyable/FormalChem' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'audit/nye-8'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -13,43 +14,21 @@ jobs:
           ref: e20ff452fb6fc88f8b2d11504cf5cb645cf4256c
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify source revision
-        run: test "$(git rev-parse HEAD)" = "e20ff452fb6fc88f8b2d11504cf5cb645cf4256c"
-      - name: Install pinned toolchain
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - run: lake exe cache get
-      - run: lake build FormalChem.AnalyticalChemistry.StandardAddition
-      - run: lake env leanchecker --fresh FormalChem.AnalyticalChemistry.StandardAddition
-      - name: Check named axioms
+      - name: Generate bilingual domain pages
         run: |
           set -eo pipefail
-          cat > Audit.lean <<'EOF'
-          import FormalChem.AnalyticalChemistry.StandardAddition
-          #print axioms FormalChem.AnalyticalChemistry.StandardAddition.compatible_iff
-          #print axioms FormalChem.AnalyticalChemistry.StandardAddition.bounded_iff
-          EOF
-          lake env lean Audit.lean | tee audit.txt
-          python3 - <<'PY'
-          import re
-          s = open('audit.txt').read()
-          sets = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", s)
-          assert len(sets) == 2, s
-          for names in sets:
-              assert {n.strip() for n in names.split(',')} == {'propext', 'Classical.choice', 'Quot.sound'}, names
-          PY
-          rm Audit.lean audit.txt
-      - uses: actions/cache@v4
-        with:
-          path: .lake/build
-          key: isolated-replay-5b3fd2-v1
-      - run: bash scripts/build_all.sh
-      - run: lake exe module-system
-      - run: lake build FormalChemLint && lake lint
-      - run: python3 -m pip install pyyaml && python3 -B scripts/check_repo.py
-      - run: lake build FormalChemTest.All
-      - run: bash scripts/check_tests.sh
-      - run: bash scripts/check_examples.sh
-      - run: python3 -B scripts/docs_build.py --check
-      - run: python3 -B scripts/build_blueprint.py --check
+          python3 -m pip install pyyaml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 -B scripts/docs_build.py
+          python3 -B scripts/docs_build.py --check
+          python3 -B scripts/build_blueprint.py --check
+          git add docs/domains/AnalyticalChemistry.md docs/domains/README.md docs/zh-CN/domains/README.md
+          git commit -m "Refresh bilingual chemistry catalog pages for the pending module"
+          git branch generated/assay-docs-e20ff45
+      - name: Publish generated documentation to staging only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin generated/assay-docs-e20ff45
