@@ -1,0 +1,38 @@
+name: Fresh kernel replay
+on:
+  push:
+    branches: ['audit/nye-8']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: a758b90cf2f246bfeb8831d678a1a8f6f369bc16
+          persist-credentials: false
+      - name: Verify source revision
+        run: test "$(git rev-parse HEAD)" = "a758b90cf2f246bfeb8831d678a1a8f6f369bc16"
+      - name: Install pinned toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - run: lake build FormalChem.AnalyticalChemistry.BeerLambert
+      - run: lake env leanchecker --fresh FormalChem.AnalyticalChemistry.BeerLambert
+      - name: Check named axioms
+        run: |
+          set -eo pipefail
+          cat > Audit.lean <<'EOF'
+          import FormalChem.AnalyticalChemistry.BeerLambert
+          #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.compatible_iff
+          #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.bounded_iff
+          EOF
+          lake env lean Audit.lean | tee audit.txt
+          test "$(grep -Fc '[propext, Classical.choice, Quot.sound]' audit.txt)" = "2"
+          rm Audit.lean audit.txt
+      - run: bash scripts/build_all.sh
+      - run: lake exe module-system
+      - run: lake build FormalChemLint && lake lint
+      - run: python3 -m pip install pyyaml && python3 -B scripts/check_repo.py
