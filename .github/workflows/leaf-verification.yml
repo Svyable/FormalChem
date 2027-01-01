@@ -1,0 +1,30 @@
+name: Leaf verification
+on:
+  push:
+    branches: ['audit/gain-floor-f8afff70']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f8afff70fe01b7b5c73c7746ff966517c2358ab4
+          persist-credentials: false
+      - run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - run: lake build FormalChem.Foundations.GainRecovery
+      - run: |
+          cat > Audit.lean <<'EOF'
+          import FormalChem.Foundations.GainRecovery
+          #print axioms FormalChem.Foundations.GainRecovery.mem_gainError_iff
+          #print axioms FormalChem.Foundations.GainRecovery.isLeast_gainError
+          EOF
+          lake env lean Audit.lean | tee axioms.txt
+          test "$(grep -c 'depends on axioms: ' axioms.txt)" = 2
+          ! grep 'depends on axioms:' axioms.txt | sed 's/.*axioms: //' | grep -Ev '^\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\]$'
+      - run: lake env leanchecker FormalChem.Foundations.GainRecovery
