@@ -197,7 +197,7 @@ theorem clean_iff_endpoints (hε : 0 < ε) (hLH : L < H)
       2 * k < (Finset.univ.filter fun i => x i = L).card ∧
       2 * k < (Finset.univ.filter fun i => x i = H).card := by
   have hw := sub_pos.mpr hLH
-  have hpos : 0 < 2 * ε / (H - L) := by positivity
+  have hpos : 0 < 2 * ε / (H - L) := div_pos (mul_pos zero_lt_two hε) hw
   have hid : 2 * ε / (2 * ε / (H - L)) = H - L := by field_simp
   rw [mem_slopeError_iff hK hε, hid, and_iff_right hpos, spaced_full_iff hx]
 
@@ -205,7 +205,7 @@ theorem clean_iff_endpoints (hε : 0 < ε) (hLH : L < H)
 theorem clean_iff_runs (hε : 0 < ε) (hLH : L < H) :
     2 * ε / (H - L) ∈ designError n k K L H ε ↔ 4 * k + 2 ≤ n := by
   have hw := sub_pos.mpr hLH
-  have hpos : 0 < 2 * ε / (H - L) := by positivity
+  have hpos : 0 < 2 * ε / (H - L) := div_pos (mul_pos zero_lt_two hε) hw
   have hid : 2 * ε / (2 * ε / (H - L)) = H - L := by field_simp
   change (∃ x : Fin n → ℝ, (∀ i, L ≤ x i ∧ x i ≤ H) ∧
     2 * ε / (H - L) ∈ slopeError x K ε k) ↔ _
