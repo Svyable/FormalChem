@@ -17,7 +17,7 @@ This model excludes carryover and changes in the standard's response.
 
 @[expose] public section
 
-namespace FormalChem.Foundations.ABBARecovery
+namespace FormalChem.Research.ABBARecovery
 
 /-- Four successive scalar readings or baseline levels. -/
 structure Trace where
@@ -94,4 +94,4 @@ theorem least_budget (hd : 0 ≤ d) (hc : 0 ≤ c) (he : 0 ≤ ε) :
   change 2 * ε + m ≤ r
   linarith only [(abs_le.mp (hf _ _ hp)).1, (abs_le.mp (hf _ _ hn)).2]
 
-end FormalChem.Foundations.ABBARecovery
+end FormalChem.Research.ABBARecovery

@@ -1,7 +1,7 @@
 name: Replay ABBARecovery
 on:
   pull_request:
-    paths: ['FormalChem/Foundations/ABBARecovery.lean', '.github/workflows/abba-drift.yml']
+    paths: ['Research/ABBARecovery.lean', '.github/workflows/abba-drift.yml']
 permissions:
   contents: read
 jobs:
@@ -20,21 +20,22 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
           lake exe cache get Mathlib.Algebra.Order.Archimedean.Real.Basic Mathlib.Tactic.Linarith
-          lake build FormalChem.Foundations.ABBARecovery
+          mkdir -p .lake/build/lib/lean/Research
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o .lake/build/lib/lean/Research/ABBARecovery.olean Research/ABBARecovery.lean
           cat > Audit.lean <<'EOF'
-          import FormalChem.Foundations.ABBARecovery
-          #print axioms FormalChem.Foundations.ABBARecovery.baseline_bound
-          #print axioms FormalChem.Foundations.ABBARecovery.contrast_bound
-          #print axioms FormalChem.Foundations.ABBARecovery.least_budget
+          import Research.ABBARecovery
+          #print axioms FormalChem.Research.ABBARecovery.baseline_bound
+          #print axioms FormalChem.Research.ABBARecovery.contrast_bound
+          #print axioms FormalChem.Research.ABBARecovery.least_budget
           EOF
           lake env lean Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           reports = open('audit.log').read()
-          for name in ["FormalChem.Foundations.ABBARecovery.baseline_bound","FormalChem.Foundations.ABBARecovery.contrast_bound","FormalChem.Foundations.ABBARecovery.least_budget"]:
+          for name in ["FormalChem.Research.ABBARecovery.baseline_bound","FormalChem.Research.ABBARecovery.contrast_bound","FormalChem.Research.ABBARecovery.least_budget"]:
               hit = re.search("'" + re.escape(name) + r"' depends on axioms:\s*\[([^\]]*)\]", reports)
               if not hit or set(map(str.strip, hit[1].split(','))) - {'propext','Classical.choice','Quot.sound'}:
                   raise SystemExit(name)
           PY
           ulimit -s 65536
-          LEAN_NUM_THREADS=1 lake env leanchecker --verbose FormalChem.Foundations.ABBARecovery
+          LEAN_NUM_THREADS=1 lake env leanchecker --verbose Research.ABBARecovery
