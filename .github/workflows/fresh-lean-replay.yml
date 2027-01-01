@@ -1,7 +1,7 @@
 name: Fresh kernel replay
 on:
-  push:
-    branches: ['audit/nye-8']
+  pull_request:
+    branches: ['feat/standard-addition-bands']
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,7 @@ jobs:
           set -eo pipefail
           cat > Audit.lean <<'EOF'
           import FormalChem.AnalyticalChemistry.BeerLambert
+          set_option pp.width 1000
           #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.compatible_iff
           #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.bounded_iff
           EOF
