@@ -9660,3 +9660,24 @@ entries:
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_neg
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_translate
     - FormalChem.StatisticalMechanics.StructureFactor2D.structureFactor2D_a2_bragg
+- id: Foundations-WorstCaseRecovery
+  title: Worst-case scalar recovery from a record
+  domain: Foundations
+  kind: core_library
+  path: FormalChem/Foundations/WorstCaseRecovery.lean
+  status: in_progress
+  axioms: standard_only
+- id: Foundations-GainRecovery
+  title: Concentration recovery with gain and offset uncertainty
+  domain: Foundations
+  kind: core_library
+  path: FormalChem/Foundations/GainRecovery.lean
+  status: in_progress
+  axioms: standard_only
+- id: Foundations-PanelRecovery
+  title: Joint concentration recovery from an instrument panel
+  domain: Foundations
+  kind: core_library
+  path: FormalChem/Foundations/PanelRecovery.lean
+  status: in_progress
+  axioms: standard_only
