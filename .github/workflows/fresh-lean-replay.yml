@@ -14,6 +14,12 @@ jobs:
           ref: e20ff452fb6fc88f8b2d11504cf5cb645cf4256c
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: FormalChem/chemlib
+          ref: 2ffd31331d6537e9400c9fcba73ebf379c160084
+          path: .lake/packages/chemlib
+          persist-credentials: false
       - name: Generate bilingual domain pages
         run: |
           set -eo pipefail
