@@ -10,10 +10,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 4ddf0daf80d281f590b5fd31e43dd02176c50752
+          ref: 4525fa86e5120a4133f2b1be3c7216a5e84f1b36
           persist-credentials: false
       - name: Verify source revision
-        run: test "$(git rev-parse HEAD)" = "4ddf0daf80d281f590b5fd31e43dd02176c50752"
+        run: test "$(git rev-parse HEAD)" = "4525fa86e5120a4133f2b1be3c7216a5e84f1b36"
       - name: Install pinned toolchain
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
