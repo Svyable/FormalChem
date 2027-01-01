@@ -10,6 +10,10 @@ A lower bound on every kinetic secant gives an improved error coefficient. Conve
 that improved bound over all pairs of drives forces exactly the same kinetic restriction.
 A linear jump attains the least uniform coefficient even if the class allows nonlinear laws.
 
+For the fixed symmetric hyperbolic-sine law the film-only estimate is strict for
+each distinct pair of finite drives. Its uniform coefficient is nevertheless optimal.
+A family of explicit large fluxes rules out any fixed positive improvement.
+
 ## Physical Scope
 
 - **Premise structure**. The existing `NonlinearInterface` supplies both film balances
@@ -18,6 +22,8 @@ A linear jump attains the least uniform coefficient even if the class allows non
   conductances, a positive Henry slope and a common signed flux.
 - **Validity regime**. The residual bound uses a nondecreasing jump at an attained drive.
   The all-drive results assume continuity. The lower secant resistance is nonnegative.
+  The symmetric law assumes positive flux and inverse-pressure scales with unrestricted
+  signed drive. No claim is made that the empirical law holds at arbitrarily high flux.
 - **Failure modes**. A tangent resistance at one point need not bound secants elsewhere.
   A pressure residual alone cannot control flux if the kinetic jump cancels the film drop.
 - **Regime-independent results**. The scalar certificates use only pressure balance,
@@ -128,6 +134,76 @@ theorem NonlinearInterface.surface_nonneg (hg : 0 < kG) (hl : 0 < kL) (hm : 0 < 
       rw [hpi]
       exact sub_nonneg.mpr ((div_nonpos_of_nonpos_of_nonneg h hg.le).trans hp)
     exact ⟨nonneg_of_mul_nonneg_right (by linarith only [hi, hk, hdrop]) hm, hi⟩
+
+variable {k β : ℝ}
+
+private theorem sinhJump_regular (hk : 0 < k) (hβ : 0 < β) :
+    StrictMono (sinhJump k β) ∧ Continuous (sinhJump k β) := by
+  refine ⟨?_, (continuous_id.div_const k).arsinh.div_const β⟩
+  intro x y h
+  exact div_lt_div_of_pos_right (Real.arsinh_lt_arsinh.mpr (div_lt_div_of_pos_right h hk)) hβ
+
+/-- For the symmetric law every pair of distinct finite drives gives a strict improvement
+on the film-only estimate. -/
+theorem sinhResponse_strict_bound (ha : 0 < a) (hk : 0 < k) (hβ : 0 < β)
+    {d e : ℝ} (hne : d ≠ e) :
+    |seriesResponse a (sinhJump k β) d - seriesResponse a (sinhJump k β) e| < |d - e| / a := by
+  obtain ⟨hs, hc⟩ := sinhJump_regular hk hβ
+  have hd := seriesResponse_balance ha hs.monotone hc d
+  have he := seriesResponse_balance ha hs.monotone hc e
+  have hp := series_residual_bound ha hs.monotone he (seriesResponse a (sinhJump k β) d)
+  rw [hd] at hp
+  refine lt_of_le_of_ne hp.1 (fun heq => hne ?_)
+  rw [hs.injective (hp.2.mp heq)] at hd
+  exact hd.symm.trans he
+
+/-- A positive differential resistance at zero does not yield a positive global lower
+secant resistance. The drive interval can be chosen with one endpoint at equilibrium. -/
+theorem sinhJump_small_secant (hk : 0 < k) (hβ : 0 < β) (hr : 0 < r) :
+    ∃ x : ℝ, 0 < x ∧ |sinhJump k β x - sinhJump k β 0| < r * |x - 0| := by
+  let u := 1 / (r * k * β)
+  have hu : 0 < u := one_div_pos.mpr (mul_pos (mul_pos hr hk) hβ)
+  have hs := Real.self_lt_sinh_iff.mpr hu
+  have hsc : Real.sinh u < Real.cosh u := by
+    rw [← sub_pos, Real.cosh_sub_sinh]
+    exact Real.exp_pos _
+  have h2 : 0 < 2 * u := mul_pos two_pos hu
+  have hbig : 2 * u * u < Real.sinh (2 * u) := by
+    rw [Real.sinh_two_mul]
+    exact (mul_lt_mul_of_pos_right (mul_lt_mul_of_pos_left hs two_pos) hu).trans
+      (mul_lt_mul_of_pos_left (hs.trans hsc) (mul_pos two_pos (hu.trans hs)))
+  have hx := mul_pos hk (Real.sinh_pos_iff.mpr h2)
+  refine ⟨k * Real.sinh (2 * u), hx, ?_⟩
+  have hz : sinhJump k β 0 = 0 := by simp [sinhJump]
+  rw [hz, sub_zero, sub_zero, abs_of_pos hx, sinhJump, mul_div_cancel_left₀ _ hk.ne',
+    Real.arsinh_sinh, abs_of_pos (div_pos h2 hβ)]
+  calc
+    2 * u / β = r * k * (2 * u * u) := by
+      have hu' : r * k * β * u = 1 := mul_div_cancel₀ 1 (mul_pos (mul_pos hr hk) hβ).ne'
+      apply (div_eq_iff hβ.ne').mpr
+      calc
+        2 * u = 2 * u * (r * k * β * u) := by rw [hu', mul_one]
+        _ = _ := by ring
+    _ < r * k * Real.sinh (2 * u) := mul_lt_mul_of_pos_left hbig (mul_pos hr hk)
+    _ = _ := mul_assoc _ _ _
+
+/-- Despite strict improvement at every distinct pair, no positive extra resistance
+works uniformly over all signed drives for the same fixed symmetric interface. -/
+theorem sinhResponse_global_bound_iff (ha : 0 < a) (hk : 0 < k) (hβ : 0 < β)
+    (hr : 0 ≤ r) :
+    (∀ d e, |seriesResponse a (sinhJump k β) d - seriesResponse a (sinhJump k β) e| ≤
+      |d - e| / (a + r)) ↔ r = 0 := by
+  obtain ⟨hs, hc⟩ := sinhJump_regular hk hβ
+  rw [seriesResponse_secant_iff ha hr hs.monotone hc]
+  constructor
+  · intro h
+    by_contra hn
+    obtain ⟨x, _, hx⟩ := sinhJump_small_secant hk hβ (lt_of_le_of_ne hr (Ne.symm hn))
+    exact hx.not_ge (h x 0)
+  · rintro rfl x y
+    rw [zero_mul]
+    exact abs_nonneg _
+
 
 end
 end FormalChem.ChemicalEngineering.FilmTheory

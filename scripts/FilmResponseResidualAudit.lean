@@ -7,6 +7,9 @@ open FormalChem.ChemicalEngineering.FilmTheory
 #print axioms seriesResponse_uniform_bound_iff
 #print axioms NonlinearInterface.residual_bound
 #print axioms NonlinearInterface.surface_nonneg
+#print axioms sinhResponse_strict_bound
+#print axioms sinhJump_small_secant
+#print axioms sinhResponse_global_bound_iff
 
 -- The law is flat on the interval between the trial flux and the solution.
 example : |(2 : ℝ) - 1| = |3 * 2 + min (2 : ℝ) 1 - 4| / 3 := by
@@ -37,3 +40,10 @@ example : 0 ≤ (13 / 2 : ℝ) ∧ 0 ≤ (3 : ℝ) := by
   exact h.surface_nonneg (by norm_num) (by norm_num) (by norm_num)
     (fun _ _ hxy => mul_le_mul_of_nonneg_left hxy (by norm_num)) (by norm_num)
     (by norm_num) (by norm_num)
+
+-- Unit scales have positive small-signal resistance and no global half-unit gain.
+example : ¬ ∀ d e, |seriesResponse 1 (sinhJump 1 1) d - seriesResponse 1 (sinhJump 1 1) e| ≤
+    |d - e| / (1 + 1 / 2) := by
+  rw [sinhResponse_global_bound_iff (a := 1) (k := 1) (β := 1) (r := 1 / 2)
+    one_pos one_pos one_pos (by norm_num)]
+  norm_num
