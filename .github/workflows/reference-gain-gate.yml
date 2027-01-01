@@ -1,0 +1,120 @@
+name: Held shared-reference gain focused proof gate
+
+on:
+  push:
+    branches: [research/reference-gain-strict-repair-gate]
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Assert immutable semantic parent and native project locks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 0b881ef47f0778a2995d20beaded8a86e7381d4f
+          test "$(git rev-parse HEAD^^)" = 745d71f4c6d3bd10c00927d5206c0f41a72b6c5d
+          test "$(git rev-parse HEAD:lean-toolchain)" = 67dcc138cdeb6393eaef1a24819fec47ec4d0f91
+          test "$(git rev-parse HEAD:lakefile.toml)" = ee434546cf83827643726a73542f64e80de3a512
+          test "$(git rev-parse HEAD:lake-manifest.json)" = a07c945f9001962e32b4f2e88fd5df2c9ea29a4d
+          test "$(git rev-parse HEAD:FormalChem/Foundations/WorstCaseRecovery.lean)" = 0dec0aad95b7c5dc973c38444ff7147f75a57435
+          test "$(git rev-parse HEAD:FormalChem/Foundations/GainRecovery.lean)" = 489ba92a1622dcbe3abc4d75de2f61a3acc26879
+          test "$(git rev-parse HEAD:FormalChem/Foundations/ReferenceGainRecovery.lean)" = 5657893c654ba4aeff04b62c6f9c6331a4d5b9e4
+          test "$(git rev-parse HEAD:FormalChemTest/ReferenceGainRecovery.lean)" = c5e035a06501334e3e269b6eaf68f86b0cfe9824
+          test "$(git rev-parse HEAD:scripts/verify_axioms.sh)" = 787833abe7930ad36e89eb161c918916eed33da4
+          test "$(git rev-parse HEAD:scripts/check_repo.py)" = ca0105bd9e5445ef7262c4bc2bff9bcc5803e881
+          test "$(git diff HEAD^ HEAD --name-only)" = .github/workflows/reference-gain-gate.yml
+          git diff HEAD^^ HEAD^ --stat
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install elan (native setup)
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Resolve pinned dependencies
+        shell: bash
+        run: |
+          lake exe cache get
+          git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = 2ffd31331d6537e9400c9fcba73ebf379c160084
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD:formalization.yaml)" = f66711fe573cc935e6c8b65f081fa03b05c93989
+      - name: Cache native project build
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-
+      - name: Focused native source and regression build
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build +FormalChem.Foundations.ReferenceGainRecovery +FormalChemTest.ReferenceGainRecovery
+      - name: Strict direct source and regression compilation
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -j 1 -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false FormalChem/Foundations/ReferenceGainRecovery.lean
+          lake env lean -j 1 -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false FormalChemTest/ReferenceGainRecovery.lean
+      - name: Native standard-only public theorem audit
+        shell: bash
+        run: |
+          python3 -m pip install pyyaml
+          bash scripts/verify_axioms.sh --profile standard_only --registry .lake/packages/chemlib/formalization.yaml --no-build FormalChem.Foundations.ReferenceGainRecovery \
+            FormalChem.Foundations.ReferenceGainRecovery.compatible_gap_le \
+            FormalChem.Foundations.ReferenceGainRecovery.compatible_gap_attained \
+            FormalChem.Foundations.ReferenceGainRecovery.isLeast_referenceGainError \
+            FormalChem.Foundations.ReferenceGainRecovery.effectiveUpper_exact_reference \
+            FormalChem.Foundations.ReferenceGainRecovery.effectiveUpper_saturated
+      - name: All 11 named axioms incl private helper and regression declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > HeldReferenceGainAudit.lean <<'LEAN'
+          module
+          import all FormalChem.Foundations.ReferenceGainRecovery
+          import all FormalChemTest.ReferenceGainRecovery
+
+          #print axioms FormalChem.Foundations.ReferenceGainRecovery.compatible_gap_le
+          #print axioms FormalChem.Foundations.ReferenceGainRecovery.compatible_gap_attained
+          #print axioms FormalChem.Foundations.ReferenceGainRecovery.isLeast_referenceGainError
+          #print axioms FormalChem.Foundations.ReferenceGainRecovery.effectiveUpper_exact_reference
+          #print axioms FormalChem.Foundations.ReferenceGainRecovery.effectiveUpper_saturated
+          #print axioms FormalChem.Foundations.ReferenceGainRecovery.reading
+          #print axioms FormalChem.Foundations.ReferenceGainRecovery.effectiveUpper
+          #print axioms FormalChem.Foundations.ReferenceGainRecovery.diameter
+          #print axioms FormalChem.Foundations.ReferenceGainRecovery.upper_ge
+          #print axioms FormalChemTest.ReferenceGainRecovery.calibrated_diameter
+          #print axioms FormalChemTest.ReferenceGainRecovery.sharp_pair
+          LEAN
+          lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false HeldReferenceGainAudit.lean 2>&1 | tee "$RUNNER_TEMP/reference-gain-axioms.log"
+          python3 - "$RUNNER_TEMP/reference-gain-axioms.log" <<'PY'
+          import re, sys
+          lines = open(sys.argv[1], encoding="utf-8").read()
+          expected = ["FormalChem.Foundations.ReferenceGainRecovery.compatible_gap_le","FormalChem.Foundations.ReferenceGainRecovery.compatible_gap_attained","FormalChem.Foundations.ReferenceGainRecovery.isLeast_referenceGainError","FormalChem.Foundations.ReferenceGainRecovery.effectiveUpper_exact_reference","FormalChem.Foundations.ReferenceGainRecovery.effectiveUpper_saturated","FormalChem.Foundations.ReferenceGainRecovery.reading","FormalChem.Foundations.ReferenceGainRecovery.effectiveUpper","FormalChem.Foundations.ReferenceGainRecovery.diameter","FormalChem.Foundations.ReferenceGainRecovery.upper_ge","FormalChemTest.ReferenceGainRecovery.calibrated_diameter","FormalChemTest.ReferenceGainRecovery.sharp_pair"]
+          records = re.findall(r"'([^']+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", lines)
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          assert len(records) == len(expected), records
+          for name, (actual, axioms) in zip(expected, records):
+              assert actual == name or (actual.startswith("_private.") and actual.endswith("." + name)), (name, actual)
+              assert set(filter(None, (s.strip() for s in axioms.split(",")))) <= allowed, (name, axioms)
+          print("11/11 named declarations: only standard axioms")
+          PY
+          rm HeldReferenceGainAudit.lean
+      - name: Independent fresh kernel replay of both modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh FormalChem.Foundations.ReferenceGainRecovery
+          lake env leanchecker --fresh FormalChemTest.ReferenceGainRecovery
+          git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json FormalChem FormalChemTest
