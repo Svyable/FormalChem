@@ -109,6 +109,7 @@ public import FormalChem.Electrochemistry.OverpotentialDecomposition
 public import FormalChem.Electrochemistry.PorousElectrodeImpedance
 public import FormalChem.Electrochemistry.RandlesSevcik
 public import FormalChem.Electrochemistry.SandEquation
+public import FormalChem.Electrochemistry.WarburgIdentification
 public import FormalChem.Electrochemistry.WarburgImpedance
 public import FormalChem.EnvironmentalAndGeochemistry.AquaticAndPourbaix
 public import FormalChem.EnvironmentalAndGeochemistry.AtmosphericAndBoxModels
