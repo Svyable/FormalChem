@@ -1,7 +1,7 @@
 name: Replay ABBARecovery
 on:
-  push:
-    branches: ['research/abba-drift']
+  pull_request:
+    paths: ['FormalChem/Foundations/ABBARecovery.lean', '.github/workflows/abba-drift.yml']
 permissions:
   contents: read
 jobs:
@@ -11,11 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Compile and replay at the pushed revision
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
           lake exe cache get Mathlib.Algebra.Order.Archimedean.Real.Basic Mathlib.Tactic.Linarith
