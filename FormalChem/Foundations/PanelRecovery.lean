@@ -11,7 +11,6 @@ possible. The optimal uniform radius is the infimum of the individual radii.
 This includes infinite panels where no single instrument attains the infimum.
 
 ## Physical Scope
-
 This is a deterministic model in fixed concentration units. Reading units may
 differ across instruments. A shared calibration constraint can exclude the
 joint reading used for the lower bound. No stochastic independence, sampling
