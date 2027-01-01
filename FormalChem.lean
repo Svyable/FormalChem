@@ -5,6 +5,7 @@ public import FormalChem.AnalyticalChemistry.AnalyticalSpectroscopySynthesis
 public import FormalChem.AnalyticalChemistry.BeerLambert
 public import FormalChem.AnalyticalChemistry.ConductometricTitration
 public import FormalChem.AnalyticalChemistry.CoulometricAnalysis
+public import FormalChem.AnalyticalChemistry.CoulometricRecovery
 public import FormalChem.AnalyticalChemistry.IonSelectiveElectrodeSelectivity
 public import FormalChem.AnalyticalChemistry.IsotopeDilutionMassSpectrometry
 public import FormalChem.AnalyticalChemistry.IsotopePatternMassSpectrometry
