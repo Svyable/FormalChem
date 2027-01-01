@@ -121,7 +121,7 @@ theorem seriesResponse_hasDerivAt (ha : 0 < a) (hΦ : Monotone Φ) (hc : Continu
     rw [Real.dist_eq] at hd ⊢
     exact (seriesResponse_bound ha hΦ hc d D).trans_lt ((div_lt_iff₀ ha).mpr hd)
   have hf : HasDerivAt (fun n => a * n + Φ n) (a + r) (seriesResponse a Φ D) := by
-    simpa only [mul_one] using ((hasDerivAt_id' _).const_mul a).add hr
+    simpa only [mul_one] using! ((hasDerivAt_id' _).const_mul a).fun_add hr
   exact HasDerivAt.of_local_left_inverse hg hf hn
     (Eventually.of_forall (seriesResponse_balance ha hΦ hc))
 
@@ -292,7 +292,8 @@ theorem sinhInterface_existsUnique (hg : 0 < kG) (hl : 0 < kL) (hm : 0 < m)
 private theorem sinhJump_deriv_zero (k β : ℝ) :
     HasDerivAt (sinhJump k β) (1 / (k * β)) 0 := by
   have h := ((hasDerivAt_id' (0 : ℝ)).div_const k).arsinh.div_const β
-  simpa [sinhJump, div_div] using h
+  change HasDerivAt (fun n => Real.arsinh (n / k) / β) (1 / (k * β)) 0
+  simpa [div_eq_mul_inv, mul_comm] using h
 
 /-- The small-flux kinetic resistance is a positive two-sided limit at equilibrium. -/
 theorem sinhJump_resistance_limit (hk : 0 < k) (hβ : 0 < β) :
