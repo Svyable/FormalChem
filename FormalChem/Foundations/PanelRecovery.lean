@@ -62,20 +62,21 @@ theorem mem_panelError_iff (B : ℝ) :
           constructor
           · linarith [mul_nonneg (ha i) hd]
           · linarith [hst i hi ht]
-      next => exact ⟨le_rfl, by linarith [mul_le_mul_of_nonneg_right (hab i)
-          (sub_nonneg.mpr hdC), he i]⟩
+      next =>
+        have hmul := mul_le_mul_of_nonneg_right (hab i) (sub_nonneg.mpr hdC)
+        exact ⟨le_rfl, by linarith [he i]⟩
     have hy : panel good a b e C C z := by
       refine ⟨hC, le_rfl, t, fun i hi => ?_⟩
       dsimp [z]
-      rw [if_pos hi]
+      rw [ite_eq_left hi]
       exact ⟨le_rfl, by linarith [mul_le_mul_of_nonneg_right (hab i) hC, he i]⟩
     linarith [h _ _ _ hx hy]
   · rintro h x y z ⟨hx, _, s, hs⟩ ⟨_, hy, t, ht⟩
     by_cases hxy : x ≤ y
     · apply h
       refine ⟨sub_nonneg.mpr hxy, by linarith, s, t, fun i hi hj => ?_⟩
-      linarith [(hs i hi).2, (ht i hj).1, mul_le_mul_of_nonneg_left hy
-        (sub_nonneg.mpr (hab i))]
+      have hmul := mul_le_mul_of_nonneg_left hy (sub_nonneg.mpr (hab i))
+      linarith [(hs i hi).2, (ht i hj).1]
     · linarith [h 0 (zero_gap good a b e C hab he hC)]
 
 include ha hab he hC in
