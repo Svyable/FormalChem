@@ -11,8 +11,7 @@ The upper concentration limit C and the two gain bounds are known. The worst
 indistinguishable pair includes C itself. Its partner is the smallest feasible
 concentration for the lowest possible reading at C.
 
-## Physical scope
-
+## Physical Scope
 This is a deterministic interval model for a linear instrument with zero nominal
 offset. The interval is assumed fully attainable. There is no distributional
 assumption, repeated calibration or claim that a particular instrument is linear.
