@@ -140,11 +140,13 @@ public import FormalChem.Foundations.KKTDuality
 public import FormalChem.Foundations.LogarithmicNorm
 public import FormalChem.Foundations.Majorization
 public import FormalChem.Foundations.MatrixInversionUpdate
+public import FormalChem.Foundations.PanelRecovery
 public import FormalChem.Foundations.SchurComplement
 public import FormalChem.Foundations.SeparationAndTangent
 public import FormalChem.Foundations.SpectralIndexBridges
 public import FormalChem.Foundations.SylvesterInertia
 public import FormalChem.Foundations.WeylInequalities
+public import FormalChem.Foundations.WorstCaseRecovery
 public import FormalChem.Kinetics.AcidBaseCatalysis
 public import FormalChem.Kinetics.ChainBranching
 public import FormalChem.Kinetics.EnzymeInhibition
