@@ -40,7 +40,7 @@ def Fits (d c ε s : ℝ) (y : Trace) : Prop :=
     |y.third - b.third - s| ≤ ε ∧ |y.fourth - b.fourth| ≤ ε
 
 /-- Mean standard reading minus mean blank reading. -/
-def contrast (y : Trace) : ℝ :=
+noncomputable def contrast (y : Trace) : ℝ :=
   (y.second + y.third - y.first - y.fourth) / 2
 
 variable {d c ε s : ℝ} {y : Trace}
