@@ -1,0 +1,34 @@
+name: Fresh kernel replay
+on:
+  push:
+    branches: ['audit/d7bc686d7b']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: d7bc686d7bd53eb906131b144d4c7db28b50c2c8
+          persist-credentials: false
+      - name: Verify source revision
+        run: test "$(git rev-parse HEAD)" = "d7bc686d7bd53eb906131b144d4c7db28b50c2c8"
+      - name: Install pinned toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - run: lake build FormalChem.AnalyticalChemistry.BeerLambert
+      - run: lake env leanchecker --fresh FormalChem.AnalyticalChemistry.BeerLambert
+      - name: Check named axioms
+        run: |
+          set -eo pipefail
+          cat > Audit.lean <<'EOF'
+          import FormalChem.AnalyticalChemistry.BeerLambert
+          #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.sharedBlank_iff
+          #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.sharedBlank_bounded_iff
+          EOF
+          lake env lean Audit.lean | tee audit.txt
+          test "$(grep -Fc '[propext, Classical.choice, Quot.sound]' audit.txt)" = "2"
+          rm Audit.lean audit.txt
