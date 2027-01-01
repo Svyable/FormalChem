@@ -1,0 +1,52 @@
+name: Pooled calibration kernel
+on:
+  pull_request:
+    paths: ['Research/FormalChem/AnalyticalChemistry/PooledCalibration.lean', '.github/workflows/pooled-calibration.yml']
+  push:
+    paths: ['Research/FormalChem/AnalyticalChemistry/PooledCalibration.lean', '.github/workflows/pooled-calibration.yml']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl --retry 4 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, audit and independently replay the research module
+        run: |
+          set -euo pipefail
+          lean --version
+          build=$(mktemp -d)
+          trap 'rm -rf "$build"' EXIT
+          cp lean-toolchain "$build/"
+          export LEAN_PATH="$build"
+          cd Research
+          mkdir -p "$build/FormalChem/AnalyticalChemistry"
+          file=FormalChem/AnalyticalChemistry/PooledCalibration
+          if grep -En '\b(sorry|axiom|admit|unsafe|implemented_by|native_decide|sorryAx)\b' "$file.lean"; then exit 1; fi
+          lean -j2 -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true -o "$build/$file.olean" "$file.lean"
+          cd "$build"
+          python3 - <<'PY'
+          import re, subprocess, pathlib
+          names = 'residual_single changed_single changed_clean larger_first capacity_positive constant_capacity capacity_bound design_correct locates_iff clean_locates_iff panel82'.split()
+          ns = 'FormalChem.AnalyticalChemistry.PooledCalibration'
+          pathlib.Path('Audit.lean').write_text('import '+ns+'\n'+''.join('#print axioms '+ns+'.'+n+'\n' for n in names))
+          data = subprocess.check_output(['lean', 'Audit.lean'], text=True)
+          print(data)
+          for n in names:
+              result = re.search(re.escape("'"+ns+'.'+n+"' ")+r'(?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)',data)
+              if not result or not set((result.group(1) or '').replace(',',' ').split()) <= {'propext','Classical.choice','Quot.sound'}:
+                  raise ValueError(n)
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          export PATH="$(dirname "$checker"):$PATH"
+          "$checker" -v FormalChem.AnalyticalChemistry.PooledCalibration
