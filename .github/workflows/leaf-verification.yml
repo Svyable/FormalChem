@@ -1,0 +1,36 @@
+name: Leaf verification
+on:
+  push:
+    branches: ['audit/joint-gain-recovery-035f17d8']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 035f17d89e92e99ae38f113bd7f05255ca51f0f6
+          persist-credentials: false
+      - run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - run: lake build FormalChem.Foundations.PanelRecovery
+      - run: |
+          cat > Audit.lean <<'EOF'
+          import FormalChem.Foundations.PanelRecovery
+          #print axioms FormalChem.Foundations.WorstCaseRecovery.mem_recoveryError_iff
+          #print axioms FormalChem.Foundations.GainRecovery.mem_gainError_iff
+          #print axioms FormalChem.Foundations.GainRecovery.isLeast_gainError
+          #print axioms FormalChem.Foundations.PanelRecovery.shared_record
+          #print axioms FormalChem.Foundations.PanelRecovery.isLeast_panelError
+          EOF
+          lake env lean Audit.lean | tee raw.txt
+          sed ':a; /,$/{N;s/\n */ /;ba;}' raw.txt > axioms.txt
+          test "$(grep -c 'depends on axioms: ' axioms.txt)" = 5
+          ! grep 'depends on axioms:' axioms.txt | sed 's/.*axioms: //' | grep -Ev '^\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\]$'
+      - run: lake env leanchecker FormalChem.Foundations.WorstCaseRecovery
+      - run: lake env leanchecker FormalChem.Foundations.GainRecovery
+      - run: lake env leanchecker FormalChem.Foundations.PanelRecovery
