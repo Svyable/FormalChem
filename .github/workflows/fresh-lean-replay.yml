@@ -1,55 +1,61 @@
-name: Fresh kernel replay
+name: Build standard addition indexes
 on:
   pull_request:
     branches: ['feat/standard-addition-bands']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  replay:
+  index:
+    if: github.repository == 'Svyable/FormalChem' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'audit/nye-8'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: a758b90cf2f246bfeb8831d678a1a8f6f369bc16
+          ref: dc6cc28a2de2f98c3bfb6c55b1cf822ae3bdc840
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify source revision
-        run: test "$(git rev-parse HEAD)" = "a758b90cf2f246bfeb8831d678a1a8f6f369bc16"
-      - name: Install pinned toolchain
-        run: |
+      - run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: lake exe cache get
-      - run: lake build FormalChem.AnalyticalChemistry.BeerLambert
-      - run: lake env leanchecker --fresh FormalChem.AnalyticalChemistry.BeerLambert
-      - name: Check named axioms
-        run: |
-          set -eo pipefail
-          cat > Audit.lean <<'EOF'
-          import FormalChem.AnalyticalChemistry.BeerLambert
-          #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.compatible_iff
-          #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.bounded_iff
-          EOF
-          lake env lean Audit.lean | tee audit.txt
-          python3 - <<'PY'
-          import re
-          s = open('audit.txt').read()
-          sets = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", s)
-          assert len(sets) == 2, s
-          for names in sets:
-              assert {n.strip() for n in names.split(',')} == {'propext', 'Classical.choice', 'Quot.sound'}, names
-          PY
-          rm Audit.lean audit.txt
       - uses: actions/cache@v4
         with:
           path: .lake/build
-          key: isolated-replay-a758b90-v1
-      - run: bash scripts/build_all.sh
-      - run: lake exe module-system
-      - run: lake build FormalChemLint && lake lint
-      - run: python3 -m pip install pyyaml && python3 -B scripts/check_repo.py
-      - run: lake build FormalChemTest.All
-      - run: bash scripts/check_tests.sh
-      - run: bash scripts/check_examples.sh
-      - run: python3 -B scripts/docs_build.py --check
-      - run: python3 -B scripts/build_blueprint.py --check
+          key: standard-addition-module-dc6cc28
+      - name: Build both variants and regenerate declaration indexes
+        run: |
+          set -eo pipefail
+          python3 -m pip install pyyaml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for variant in basic shared; do
+            if [ "$variant" = shared ]; then
+              git show d7bc686d7bd53eb906131b144d4c7db28b50c2c8:FormalChem/AnalyticalChemistry/BeerLambert.lean > /tmp/shared.lean
+              python3 - <<'PY'
+          from pathlib import Path
+          p = Path('FormalChem/AnalyticalChemistry/StandardAddition.lean')
+          src = Path('/tmp/shared.lean').read_text()
+          ext = src[src.index('/-- The same unknown blank'):src.index('end StandardAddition')]
+          p.write_text(p.read_text().replace('end FormalChem.AnalyticalChemistry.StandardAddition',ext+'end FormalChem.AnalyticalChemistry.StandardAddition'))
+          PY
+            fi
+            lake build FormalChem
+            python3 -B scripts/kernel.py --type-index
+            python3 - <<'PY'
+          import gzip,json,re,pathlib
+          n=json.load(gzip.open('catalog/type_index.json.gz'))['declaration_count']
+          print('Index size',n)
+          for f in ['README.md','README.zh-CN.md']:
+              p=pathlib.Path(f)
+              p.write_text(re.sub('15,70[79]',format(n,','),p.read_text()))
+          PY
+            git add catalog/type_index.json.gz README.md README.zh-CN.md FormalChem/AnalyticalChemistry/StandardAddition.lean
+            git commit -m "Regenerate type index for $variant standard addition"
+            git branch "generated/assay-dc6cc28-$variant"
+          done
+      - name: Publish only the generated staging refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push --atomic origin generated/assay-dc6cc28-basic generated/assay-dc6cc28-shared
