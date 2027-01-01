@@ -1,7 +1,7 @@
 name: Fresh kernel replay
 on:
-  push:
-    branches: ['audit/d7bc686d7b']
+  pull_request:
+    branches: ['feat/shared-blank-assay']
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,7 @@ jobs:
           set -eo pipefail
           cat > Audit.lean <<'EOF'
           import FormalChem.AnalyticalChemistry.BeerLambert
+          set_option pp.width 1000
           #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.sharedBlank_iff
           #print axioms FormalChem.AnalyticalChemistry.BeerLambert.StandardAddition.sharedBlank_bounded_iff
           EOF
