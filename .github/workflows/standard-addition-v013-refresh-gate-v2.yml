@@ -1,0 +1,107 @@
+name: Standard addition v0.13 refresh gate (canonical registry)
+on:
+  push:
+    branches: ["research/standard-addition-v013-refresh-gate-v2"]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pin exact refreshed source and receiving base
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "34c6d5ddd98183edecbe0c2b717c60c55e8c755a"
+          test "$(git rev-parse HEAD^1^1)" = "47f756555f95cff39dfb142e7a6f4b0f4dd7188d"
+          test "$(git rev-parse HEAD^1^2)" = "fccae6351c19d110dd6ebb19529bfe7b84d2c1f5"
+          test "$(git rev-parse HEAD:FormalChem.lean)" = "768207899b020d81c1e1fab979b488946b13bca0"
+          test "$(git rev-parse HEAD:FormalChem/AnalyticalChemistry/StandardAddition.lean)" = "6ec4b1a49c16256fe134f9a0cbb408b6cee8e1f4"
+          test "$(git rev-parse HEAD:README.md)" = "5944d09791deec6d89d52ebeb5ff1c3c453c91eb"
+          test "$(git rev-parse HEAD:README.zh-CN.md)" = "792112d6f06afaeba0c28a8afc04e01a77722ae0"
+          test "$(git rev-parse HEAD:blueprint/blueprint.json)" = "664fbbb7ecfb379f94ad02b6c1ef11017ed03bbf"
+          test "$(git rev-parse HEAD:blueprint/src/chapters/AnalyticalChemistry.tex)" = "1b01302c05bcb21bd7a8ff8e173adb8b0347268c"
+          test "$(git rev-parse HEAD:blueprint/src/chapters/overview.tex)" = "526a89fa13d4e425dfd2c3fc258f1e998f1dab88"
+          test "$(git rev-parse HEAD:catalog/type_index.json.gz)" = "6da13ca5704ac7a32addf4fb97a6bac06f8e4871"
+          test "$(git rev-parse HEAD:docs/domains/AnalyticalChemistry.md)" = "d12a7fd88006f62c55d3fdbe27f611913e152d9f"
+          test "$(git rev-parse HEAD:docs/domains/README.md)" = "fb3770a1df1d8cb99d2b02de93d0400579ad59f3"
+          test "$(git rev-parse HEAD:docs/zh-CN/domains/README.md)" = "081de7bec44516963713ae4a4b1706a52ccb487d"
+          test "$(git rev-parse HEAD:formalization.yaml)" = "c1f0a9c1606ef240cdc053169fefacbd38a84e3c"
+          test "$(git rev-parse HEAD:scripts/check_repo.py)" = "c5dfe78ac84c665372473b0d18e449dd15cfb488"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "a00127fa60316d6c1e5e857c626532f5de894120"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "94493cd07248c62b5d5919d3ad9b0cdaf6bb00d7"
+          test "$(git rev-parse HEAD:catalog/semantic_metadata.yaml)" = "ca71bd1018d0f3da7089ef974dd9254810ef4013"
+          test "$(git rev-parse HEAD:FormalChem/AnalyticalChemistry/StandardAdditionAndInternalStandard.lean)" = "c0c32c66a3cbe3cea27596de731ee08cd253629b"
+          test "$(git rev-parse HEAD:FormalChem/AnalyticalChemistry/BeerLambert.lean)" = "259e5e7179a02bfe4801c5244881f09adfa9707f"
+      - name: Install elan per native CI
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-
+      - run: python3 -m pip install pyyaml
+      - name: Native build, strict changed module and named audit
+        run: |
+          set -euo pipefail
+          bash scripts/build_all.sh
+          lake env lean -DwarningAsError=true FormalChem/AnalyticalChemistry/StandardAddition.lean
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "e9b7882a40938892b99543257708203bf492f94f"
+          test "$(git hash-object .lake/packages/chemlib/formalization.yaml)" = "8a7253e9a3d9b4efdda1a777c8ea15356be5f82e"
+          bash scripts/verify_axioms.sh --no-build --profile standard_only --registry .lake/packages/chemlib/formalization.yaml FormalChem.AnalyticalChemistry.StandardAddition FormalChem.AnalyticalChemistry.StandardAddition.compatible_iff FormalChem.AnalyticalChemistry.StandardAddition.bounded_iff
+          lake env leanchecker --fresh FormalChem.AnalyticalChemistry.StandardAddition
+      - name: Canonical generated artifacts from actual compiled v0.13
+        run: |
+          set -euo pipefail
+          python3 -B scripts/kernel.py --type-index
+          python3 -B scripts/docs_build.py
+          python3 -B scripts/build_blueprint.py
+          python3 -B scripts/docs_build.py --check
+          python3 -B scripts/build_blueprint.py --check
+          mkdir -p "$RUNNER_TEMP/generated"
+          git diff --binary > "$RUNNER_TEMP/generated/generated.patch"
+          git diff --stat
+          python3 - <<'PY'
+          import pathlib, subprocess, os, shutil
+          target=pathlib.Path(os.environ['RUNNER_TEMP'])/'generated'
+          out=subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\x00')
+          for name in filter(None,out):
+              if not (name.startswith('docs/') or name.startswith('blueprint/') or name=='catalog/type_index.json.gz'):
+                  raise SystemExit('unexpected generated change '+name)
+              p=pathlib.Path(name)
+              q=target/p
+              q.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(p,q)
+              print(name, subprocess.check_output(['git','hash-object',name],text=True).strip())
+          PY
+          git diff --binary
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formalchem-v013-generated
+          path: ${{ runner.temp }}/generated/
+          if-no-files-found: error
+      - name: Native repository CI gates after actual regeneration
+        run: |
+          set -euo pipefail
+          lake exe module-system
+          lake build FormalChemLint
+          lake lint
+          lake build FormalChemTest.All
+          bash scripts/check_tests.sh
+          bash scripts/check_examples.sh
+          python3 -B scripts/replay_transport.py
+          python3 -B scripts/self_test_ci.py --fast
+          python3 -B scripts/check_repo.py
