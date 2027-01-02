@@ -1,0 +1,105 @@
+name: SPEC061 exact three isotope peaks (isolated native gate)
+on:
+  push:
+    branches: ["research/spec061-three-isotope-peaks-gate-owner-repaired"]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify exact source and native pins
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "573a68026fd8a0d926cfe4316b24109068b8f750"
+          test "$(git rev-parse HEAD^^)" = "fccae6351c19d110dd6ebb19529bfe7b84d2c1f5"
+          test "$(git rev-parse HEAD:FormalChem/AnalyticalChemistry/IsotopeThreePeaks.lean)" = "1a9f5dff6906818f717e2ab61acfac56469b90e8"
+          test "$(git rev-parse HEAD:FormalChemTest/IsotopeThreePeaks.lean)" = "59210c9494ed6f9cec50babe051502459fdefc9b"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "67dcc138cdeb6393eaef1a24819fec47ec4d0f91"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "a00127fa60316d6c1e5e857c626532f5de894120"
+          test "$(git rev-parse HEAD:lake-manifest.json)" = "94493cd07248c62b5d5919d3ad9b0cdaf6bb00d7"
+          test "$(git rev-parse HEAD:scripts/verify_axioms.sh)" = "787833abe7930ad36e89eb161c918916eed33da4"
+          test "$(git rev-parse HEAD:FormalChem/AnalyticalChemistry/IsotopePatternMassSpectrometry.lean)" = "af05b958802257318dbd1fd2b77a84b59099172f"
+          ! grep -En '\b(sorry|admit|native_decide|unsafe|implemented_by)\b|^[[:space:]]*(axiom|constant)\b' FormalChem/AnalyticalChemistry/IsotopeThreePeaks.lean FormalChemTest/IsotopeThreePeaks.lean
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          test "$(git hash-object "$RUNNER_TEMP/elan-init.sh")" = "136b7e9e064c36db46942880ccfbb2fb41fde5c9"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build exact native proof and regression leaves
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          test "$(git -C .lake/packages/chemlib rev-parse HEAD)" = "e9b7882a40938892b99543257708203bf492f94f"
+          test "$(git hash-object .lake/packages/chemlib/formalization.yaml)" = "8a7253e9a3d9b4efdda1a777c8ea15356be5f82e"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"
+          lake build +FormalChem.AnalyticalChemistry.IsotopeThreePeaks +FormalChemTest.IsotopeThreePeaks
+          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true FormalChem/AnalyticalChemistry/IsotopeThreePeaks.lean
+          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true FormalChemTest/IsotopeThreePeaks.lean
+      - name: Native standard-only profile and 17 named axiom audits
+        run: |
+          set -euo pipefail
+          python3 -m pip install pyyaml
+          bash scripts/verify_axioms.sh --no-build --profile standard_only --registry .lake/packages/chemlib/formalization.yaml FormalChem.AnalyticalChemistry.IsotopeThreePeaks \
+            FormalChem.AnalyticalChemistry.IsotopeThreePeaks.peak_ratios \
+            FormalChem.AnalyticalChemistry.IsotopeThreePeaks.odds_inverse \
+            FormalChem.AnalyticalChemistry.IsotopeThreePeaks.recover_parameters \
+            FormalChem.AnalyticalChemistry.IsotopeThreePeaks.exists_fitsThree_iff \
+            FormalChem.AnalyticalChemistry.IsotopeThreePeaks.fitsThree_unique \
+            FormalChem.AnalyticalChemistry.IsotopeThreePeaks.fitsThree_one_iff \
+            FormalChem.AnalyticalChemistry.IsotopeThreePeaks.first_two_every_count
+          bash scripts/verify_axioms.sh --no-build --profile standard_only --registry .lake/packages/chemlib/formalization.yaml FormalChem.AnalyticalChemistry.IsotopePatternMassSpectrometry \
+            FormalChem.AnalyticalChemistry.IsotopePatternMassSpectrometry.binary_peak_formula \
+            FormalChem.AnalyticalChemistry.IsotopePatternMassSpectrometry.binary_peak_ratio
+          bash scripts/verify_axioms.sh --no-build --profile standard_only --registry .lake/packages/chemlib/formalization.yaml FormalChemTest.IsotopeThreePeaks \
+            FormalChemTest.IsotopeThreePeaks.four_atom_fit \
+            FormalChemTest.IsotopeThreePeaks.two_atom_fit \
+            FormalChemTest.IsotopeThreePeaks.one_atom_fit \
+            FormalChemTest.IsotopeThreePeaks.four_atom_unique \
+            FormalChemTest.IsotopeThreePeaks.inconsistent_third_peak
+          cat > "$RUNNER_TEMP/IsotopeAudit.lean" <<'LEAN'
+          import FormalChemTest.IsotopeThreePeaks
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.peak
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.peak_ratios
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.inferredOdds
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.FitsThree
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.odds_inverse
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.recover_parameters
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.exists_fitsThree_iff
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.fitsThree_unique
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.fitsThree_one_iff
+          #print axioms FormalChem.AnalyticalChemistry.IsotopeThreePeaks.first_two_every_count
+          #print axioms FormalChemTest.IsotopeThreePeaks.four_atom_fit
+          #print axioms FormalChemTest.IsotopeThreePeaks.two_atom_fit
+          #print axioms FormalChemTest.IsotopeThreePeaks.one_atom_fit
+          #print axioms FormalChemTest.IsotopeThreePeaks.four_atom_unique
+          #print axioms FormalChemTest.IsotopeThreePeaks.inconsistent_third_peak
+          #print axioms FormalChem.AnalyticalChemistry.IsotopePatternMassSpectrometry.binary_peak_formula
+          #print axioms FormalChem.AnalyticalChemistry.IsotopePatternMassSpectrometry.binary_peak_ratio
+          LEAN
+          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$RUNNER_TEMP/IsotopeAudit.lean" | tee "$RUNNER_TEMP/iso-audit.log"
+          python3 - <<'PY'
+          import os,pathlib,re
+          text=(pathlib.Path(os.environ['RUNNER_TEMP'])/'iso-audit.log').read_text()
+          names=["FormalChem.AnalyticalChemistry.IsotopeThreePeaks.peak","FormalChem.AnalyticalChemistry.IsotopeThreePeaks.peak_ratios","FormalChem.AnalyticalChemistry.IsotopeThreePeaks.inferredOdds","FormalChem.AnalyticalChemistry.IsotopeThreePeaks.FitsThree","FormalChem.AnalyticalChemistry.IsotopeThreePeaks.odds_inverse","FormalChem.AnalyticalChemistry.IsotopeThreePeaks.recover_parameters","FormalChem.AnalyticalChemistry.IsotopeThreePeaks.exists_fitsThree_iff","FormalChem.AnalyticalChemistry.IsotopeThreePeaks.fitsThree_unique","FormalChem.AnalyticalChemistry.IsotopeThreePeaks.fitsThree_one_iff","FormalChem.AnalyticalChemistry.IsotopeThreePeaks.first_two_every_count","FormalChemTest.IsotopeThreePeaks.four_atom_fit","FormalChemTest.IsotopeThreePeaks.two_atom_fit","FormalChemTest.IsotopeThreePeaks.one_atom_fit","FormalChemTest.IsotopeThreePeaks.four_atom_unique","FormalChemTest.IsotopeThreePeaks.inconsistent_third_peak","FormalChem.AnalyticalChemistry.IsotopePatternMassSpectrometry.binary_peak_formula","FormalChem.AnalyticalChemistry.IsotopePatternMassSpectrometry.binary_peak_ratio"]
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",text)
+          assert len(rows)==len(names) and {n for n,_ in rows}==set(names),rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(','))))<={'propext','Classical.choice','Quot.sound'},(n,a)
+          print(len(rows),'standard-only named declarations, including two native donors')
+          PY
+      - name: Independent fresh kernel replay of both native leaves
+        run: |
+          set -euo pipefail
+          for m in FormalChem.AnalyticalChemistry.IsotopeThreePeaks FormalChemTest.IsotopeThreePeaks; do
+            lake env leanchecker --verbose --fresh "$m" > "$RUNNER_TEMP/fresh-$m.log" 2>&1 || { tail -40 "$RUNNER_TEMP/fresh-$m.log"; exit 1; }
+            tail -3 "$RUNNER_TEMP/fresh-$m.log"
+          done
